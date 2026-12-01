@@ -20,20 +20,29 @@ export function startLab(topic, part) {
   };
   const step = () => STEPS[st.index];
   const free = () => st.mode === 'free';
+  const drillLocked = () => step().detail && st.mode === 'practice' &&
+    (!st.pr.done || st.t < stepDuration(step()) - 1e-6);
+  const picker = $('#stepPicker');
 
   // ---------- ציור ----------
   function frame() {
     const c = construction(STEPS, st.index, st.t), pr = st.pr, practice = st.mode === 'practice';
     const transfer = practice ? step().transfers[pr.j] : null;
     const done = free() || projections ? null : new Set(c.doneEdges.concat(c.q >= 1 ? c.drawing : []));
+    const detail = !free() && c.step.detail;
+    const revealed = !practice || pr.done;
+    const waiting = detail && !revealed;
     const points = projections ? step().projection.points : step().points ?? topic.isoPoints?.[step().id] ?? [];
     const showPoints = !free() && (!practice || pr.done || st.playing || pr.hint >= 3);
     let mark = null;
     if (!free() && c.current && c.current.phase === 'mark' && (!practice || st.playing)) mark = { a: c.current.to[0], b: c.current.to[1], axis: G.signedAxis(solid, 'left', ...c.current.to)[1], q: ease((c.current.u - 0.72) / 0.2) };
-    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: showPoints ? points : [] });
+    const actionPoints = detail
+      ? [detail.start, (revealed || detail.edge) && detail.target, revealed && detail.split].filter(Boolean) : showPoints ? points : [];
+    const actionEdges = detail && revealed ? detail.focus ?? (c.q > 0 && detail.edge ? [detail.edge] : []) : [];
+    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() || waiting ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: actionPoints, detail: !!detail, focusEdges: actionEdges });
     const viewState = {
       index: st.index, t: st.t, side: st.side, highlight: st.highlight, layers: st.layers, free: free(),
-      points: showPoints ? points : [], hasK: topic.hasK,
+      points: actionPoints, hasK: topic.hasK, detail, revealed, isoVisibility: topic.isoVisibility,
       practice: practice ? { transfer, source: pr.hint >= 2 && !pr.done, target: pr.hint >= 3 && !pr.done, animating: st.playing, hint: pr.hint, done: pr.done } : null,
     };
     sheet.innerHTML = projections ? projectionSVG(topic, viewState) : sheetSVG(solid, STEPS, viewState);
@@ -65,14 +74,26 @@ export function startLab(topic, part) {
     if (on && st.t >= stepDuration(step()) - 1e-6) st.t = 0;
     st.playing = on; updatePlay(); redraw();
   }
-  function updatePlay() { const b = $('#play'); b.textContent = st.playing ? '❚❚ עצור' : '▶ הפעל'; b.setAttribute('aria-pressed', st.playing); b.disabled = free() || (st.mode === 'practice' && !st.pr.done); }
+  function updatePlay() {
+    const b = $('#play');
+    b.textContent = st.playing ? '❚❚ עצור' : '▶ הפעל';
+    b.setAttribute('aria-pressed', st.playing);
+    b.disabled = free() || (st.mode === 'practice' && !st.pr.done);
+    $('#next').disabled = st.index === STEPS.length - 1 || !!drillLocked();
+    $('#scrub').disabled = !!drillLocked();
+    picker.disabled = !!drillLocked();
+  }
 
   function goStep(i) {
     st.index = clamp(i, 0, STEPS.length - 1); st.t = 0; st.highlight = st.pinned = null; st.userPose = false;
+    $('#edgeInfo').textContent = '';
+    $('#edgeSelect').value = '';
+    document.body.dataset.detail = !!step().detail && !free();
     st.pr = { j: 0, stage: 'view', hint: 0, done: false, feedback: '', ok: null, target: null, removed: null };
     st.playing = st.mode === 'guided' && !reduced; if (st.mode === 'guided' && reduced) st.t = stepDuration(step());
     const cam = step().cam;
     moveCamera(['k2', 'k1'].includes(step().id) ? { ...cam, zoom: 0.68 } : cam);
+    $('#panelBody').scrollTop = 0;
     renderPanel(); updatePlay();
   }
   function setMode(m) {
@@ -82,13 +103,24 @@ export function startLab(topic, part) {
   }
 
   // ---------- לוח הצד ----------
+  const route = (s, reveal) => {
+    const d = s.detail;
+    if (!d) return '';
+    const rows = [
+      ['נקודת התחלה', d.start?.name], ['כיוון ההעברה', reveal && d.along],
+      ['נקודת יעד', (reveal || d.edge) && d.target?.name], ['נראות לפי K', reveal && d.kind],
+    ];
+    return `<p class="chapter-name">${d.chapter}</p>${d.start ? `<dl class="action-route">${rows.filter(([, value]) => value)
+      .map(([label, value]) => `<div><dt>${label}</dt><dd>${ltr(value)}</dd></div>`).join('')}</dl>` : ''}`;
+  };
   function renderPanel() {
     const el = $('#panelBody'), s = step();
     $('#count').textContent = free() ? 'חקירה חופשית' : `שלב ${st.index + 1} מתוך ${STEPS.length}`;
     $('#stepTitle').textContent = free() ? 'חוקרים את הגוף' : s.title;
     for (const [i, d] of [...$('#dots').children].entries()) { d.className = i < st.index ? 'done' : i === st.index ? 'now' : ''; d.setAttribute('aria-current', i === st.index ? 'step' : 'false'); }
-    $('#prev').disabled = st.index === 0; $('#next').disabled = st.index === STEPS.length - 1;
-    if (st.mode === 'guided') el.innerHTML = fields(s) + refHTML(s.ref);
+    $('#prev').disabled = st.index === 0;
+    picker.value = st.index;
+    if (st.mode === 'guided') el.innerHTML = route(s, true) + fields(s) + refHTML(s.ref);
     else if (free()) {
       const sys = G.axisSystem(solid, st.side);
       el.innerHTML = `<fieldset class="seg"><legend>מאיפה מסתכלים (K)</legend>
@@ -107,7 +139,8 @@ export function startLab(topic, part) {
     if (!s.transfers.length) return s.quiz ? { q: s.quiz.q, options: s.quiz.options.map(([t, ok, fb]) => ({ t, ok, fb })) } : null;
     const t = s.transfers[pr.j], ax = G.signedAxis(solid, 'left', ...t.to);
     if (pr.stage === 'view') { const v = validViews(t); return { q: `${t.label}: מאיזה מבט לוקחים את המרחק?`, options: [['front', 'Π₂ (חזית)'], ['top', 'Π₁ (על)']].map(([id, name]) => ({ t: name, ok: v.includes(id), fb: v.includes(id) ? (v.length > 1 ? 'נכון. את המידה הזו אפשר לקרוא בשני המבטים.' : 'נכון.') : (ax[1] === 'y' ? 'ב־Π₂ אין עומק: הוא מתקצר לנקודה.' : 'ב־Π₁ אין גובה: הוא מתקצר לנקודה.') })) }; }
-    return { q: `${t.label}: לאורך איזה כיוון מסמנים?`, options: ['−x', '+x', '−y', '+y', '+z'].map(a => ({ t: ltr(a), ok: a === ax, fb: a === ax ? 'נכון.' : a[1] === ax[1] ? 'הציר נכון, הסימן הפוך. ‎+x שמאלה, ‎+y קדימה אל העין, ‎+z למעלה. לאן נמשך הקטע מנקודת ההתחלה?' : 'x הוא רוחב, y עומק, z גובה. איזו מהמידות היא זו?' })) };
+    const signs = s.detail ? ['−x', '+x', '−y', '+y', '+z', '−z'] : ['−x', '+x', '−y', '+y', '+z'];
+    return { q: `${t.label}: לאורך איזה כיוון מסמנים?`, options: signs.map(a => ({ t: ltr(a), ok: a === ax, fb: a === ax ? 'נכון.' : a[1] === ax[1] ? 'הציר נכון, הסימן הפוך. ‎+x שמאלה, ‎+y קדימה אל העין, ‎+z למעלה. לאן נמשך הקטע מנקודת ההתחלה?' : 'x הוא רוחב, y עומק, z גובה. איזו מהמידות היא זו?' })) };
   }
   function advancePractice(revealed) {
     const s = step(), pr = st.pr;
@@ -124,12 +157,12 @@ export function startLab(topic, part) {
     const s = step(), pr = st.pr, q = question();
     if (!q) { pr.done = true; el.innerHTML = `<p>${s.what}</p><p>בשלב הזה אין שאלה. עבור לשלב הבא.</p>` + refHTML(s.ref); updatePlay(); return; }
     const busy = st.playing && !pr.done;
-    el.innerHTML = pr.done ? `<p class="fb ok">${pr.feedback || 'השלב הושלם.'}</p><h3>כך זה נעשה</h3>${fields(s)}${refHTML(s.ref)}` :
+    el.innerHTML = route(s, pr.done) + (pr.done ? `<p class="fb ok">${pr.feedback || 'השלב הושלם.'}</p><h3>כך זה נעשה</h3>${fields(s)}${refHTML(s.ref)}` :
       `<p class="task">${s.title}${s.transfers.length ? ` · מידה ${pr.j + 1} מתוך ${s.transfers.length}` : ''}</p><p class="q" id="q">${q.q}</p>
        <div class="opts" role="group" aria-labelledby="q">${q.options.map((o, i) => `<button data-opt="${i}" ${busy || pr.removed === i ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>
        <p class="fb ${pr.ok === false ? 'no' : 'ok'}" role="status">${pr.feedback}</p>
        <button id="hintBtn" ${busy ? 'disabled' : ''}>${['רמז 1: שאלת כיוון', 'רמז 2: הסימן בשרטוט', 'רמז 3: הצעד על נקודה אחת', 'רמז 4: הדגמה', 'הודגם'][pr.hint]}</button>
-       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : projections && s.projection.points.length ? 'קווי העזר הראשונים מסומנים ואפשרות שגויה אחת הוסרה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`;
+       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : projections && s.projection.points.length ? 'קווי העזר הראשונים מסומנים ואפשרות שגויה אחת הוסרה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`);
     for (const b of el.querySelectorAll('[data-opt]')) b.onclick = () => {
       const o = q.options[+b.dataset.opt]; pr.ok = o.ok; pr.feedback = o.fb;
       if (o.ok) { if (s.transfers.length && pr.stage === 'view') { pr.stage = 'axis'; pr.removed = null; } else advancePractice(false); }
@@ -146,6 +179,8 @@ export function startLab(topic, part) {
   }
   // ---------- הדגשה משותפת ----------
   function setHighlight(id) {
+    const d = !free() && step().detail;
+    if (id && d && (st.mode === 'practice' && !st.pr.done || id !== d.edge && !d.focus?.includes(id))) id = null;
     if (st.highlight === id) return; st.highlight = id;
     const box = $('#edgeInfo');
     if (!id) box.textContent = '';
@@ -193,10 +228,24 @@ export function startLab(topic, part) {
   const sel = $('#edgeSelect');
   for (const e of solid.edges) { const i = G.edgeInfo(solid, e), o = document.createElement('option'); o.value = e.id; o.textContent = `${e.id} · ${PART_NAMES[e.part]} · ${i.axis ? 'מקביל ל־' + i.axis : 'נטוי'}`; sel.append(o); }
   sel.onchange = () => { st.pinned = sel.value || null; setHighlight(st.pinned); };
-  for (const [i, s] of STEPS.entries()) { const b = document.createElement('button'); b.title = s.title; b.setAttribute('aria-label', `שלב ${i + 1}: ${s.title}`); b.onclick = () => goStep(i); $('#dots').append(b); }
-  $('#prev').onclick = () => goStep(st.index - 1); $('#next').onclick = () => goStep(st.index + 1);
+  if (STEPS.some(s => s.detail)) {
+    $('#stepPickerLabel').hidden = false;
+    let group;
+    for (const [i, s] of STEPS.entries()) {
+      const chapter = s.detail?.chapter ?? (s.id === 'check' ? 'שרטוט סופי' : 'גוף תחתון וצירים');
+      if (group?.label !== chapter) { group = document.createElement('optgroup'); group.label = chapter; picker.append(group); }
+      group.append(new Option(`${i + 1} · ${s.title}`, i));
+    }
+    picker.onchange = () => { if (!drillLocked()) goStep(+picker.value); };
+  } else for (const [i, s] of STEPS.entries()) {
+    const b = document.createElement('button');
+    b.title = s.title; b.setAttribute('aria-label', `שלב ${i + 1}: ${s.title}`);
+    b.onclick = () => goStep(i); $('#dots').append(b);
+  }
+  $('#prev').onclick = () => goStep(st.index - 1);
+  $('#next').onclick = () => { if (!drillLocked()) goStep(st.index + 1); };
   $('#play').onclick = () => play(!st.playing);
-  $('#scrub').oninput = e => { st.playing = false; st.t = e.target.value / 1000 * stepDuration(step()); updatePlay(); redraw(); };
+  $('#scrub').oninput = e => { if (!drillLocked()) { st.playing = false; st.t = e.target.value / 1000 * stepDuration(step()); updatePlay(); redraw(); } };
   for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => { st.speed = +b.dataset.speed; for (const x of document.querySelectorAll('[data-speed]')) x.setAttribute('aria-pressed', x === b); };
   for (const b of document.querySelectorAll('[data-mode-btn]')) b.onclick = () => setMode(b.dataset.modeBtn);
   for (const c of document.querySelectorAll('[data-layer]')) { c.checked = st.layers[c.dataset.layer]; c.onchange = () => { st.layers[c.dataset.layer] = c.checked; redraw(); }; }
@@ -206,7 +255,7 @@ export function startLab(topic, part) {
   document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'צא ממסך מלא' : 'מסך מלא'; });
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,select,details') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'ArrowLeft' && !free()) goStep(st.index + 1);
+    if (e.key === 'ArrowLeft' && !free() && !drillLocked()) goStep(st.index + 1);
     else if (e.key === 'ArrowRight' && !free()) goStep(st.index - 1);
     else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); if (!free()) play(!st.playing); }
     else if (e.code === 'KeyF') fsBtn.click();
@@ -215,5 +264,7 @@ export function startLab(topic, part) {
   window.__lab = { state: () => JSON.parse(JSON.stringify(st)), steps: STEPS.map(s => ({ id: s.id, n: s.transfers.length })), goStep, setMode, duration: () => stepDuration(step()), finish: () => { st.t = st.pr.target ?? stepDuration(step()); st.pr.target = null; st.playing = false; st.poseT = 1; st.pose = { zoom: 1, ...(st.poseTo || st.pose) }; renderPanel(); updatePlay(); frame(); }, answer: () => question()?.options.findIndex(o => o.ok) };
   const q = new URLSearchParams(location.search);
   if (['guided', 'free', 'practice'].includes(q.get('mode'))) st.mode = q.get('mode');
-  st.index = clamp((Number.parseInt(q.get('step'), 10) || 1) - 1, 0, STEPS.length - 1); setMode(st.mode);
+  const namedStep = STEPS.findIndex(s => s.id === q.get('step'));
+  st.index = namedStep >= 0 ? namedStep : clamp((Number.parseInt(q.get('step'), 10) || 1) - 1, 0, STEPS.length - 1);
+  setMode(st.mode);
 }

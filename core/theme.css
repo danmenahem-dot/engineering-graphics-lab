@@ -69,3 +69,9 @@ text.captext{font-size:17px;font-weight:700}
 .fold-point{font:700 16px var(--math);fill:var(--hl);paint-order:stroke;stroke:var(--stage);stroke-width:3}
 .miter-point{fill:var(--cy)}
 .mini-edge{stroke-width:1.5;opacity:.78}
+.head-hidden{stroke:var(--hidden);stroke-width:2;stroke-dasharray:7 5}
+.head-hidden.active{stroke:var(--hl);stroke-width:3}
+.head-witness{stroke-width:1.8;stroke-dasharray:4 4;opacity:.75}
+.head-datum{stroke-width:4;stroke:var(--hl);opacity:.76}
+.head-start{fill:var(--ink)}
+.sight-ray{stroke:var(--k);stroke-width:2.5;stroke-dasharray:3 3}

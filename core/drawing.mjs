@@ -55,6 +55,9 @@ export function caption(solid, side, steps, c) {
 export function drawSheet(solid, steps, state) {
   const side = state.side || 'left', L = layout(solid, side), V = views(solid, side), lay = state.layers || {};
   const c = construction(steps, state.index, state.t), hl = state.highlight, free = state.free;
+  const detail = state.detail;
+  const exact = side === 'left' && state.isoVisibility;
+  const isoLines = exact ? [...V.iso.filter(r => !exact[r.id]), ...Object.values(exact).flat()] : V.iso;
   const id = i => steps.findIndex(s => s.id === i);
   let s = '';
   // ---------- המבטים הנתונים ----------
@@ -71,7 +74,7 @@ export function drawSheet(solid, steps, state) {
   }
   const left = side === 'left', a2 = L.front([left ? 0 : solid.W, 0, 0]), a1 = L.top([left ? 0 : solid.W, 0, 0]), sg = left ? -1 : 1;
   const an = left ? 'A' : 'A′';
-  s += circle(a2, 4.5, 'pointA') + text(an + '₂', [a2[0] + sg * 20, a2[1] + 4], 'ptl') + circle(a1, 4.5, 'pointA') + text(an + '₁', [a1[0] + sg * 20, a1[1] + 4], 'ptl');
+  if (!detail || detail.start?.name !== 'A') s += circle(a2, 4.5, 'pointA') + text(an + '₂', [a2[0] + sg * 20, a2[1] + 4], 'ptl') + circle(a1, 4.5, 'pointA') + text(an + '₁', [a1[0] + sg * 20, a1[1] + 4], 'ptl');
   // חצי K: K₂ יורד אל הגוף מהצד של העין; K₁ עולה אל הגוף מלפנים
   const ex = left ? X0 : X0 + K * solid.W;
   const k2a = [ex + sg * 52, Y12 - GAP - K * 68], k2b = [ex + sg * 14, Y12 - GAP - K * 56];
@@ -109,23 +112,38 @@ export function drawSheet(solid, steps, state) {
   }
   // קווי בנייה
   const doneSet = free ? new Set(solid.edges.map(e => e.id)) : new Set(c.doneEdges);
+  const headEdges = new Set(steps.flatMap(s => s.detail?.edge ? [s.detail.edge] : []));
   for (const e of solid.edges) {
     const isDone = doneSet.has(e.id), isNow = c.drawing.includes(e.id) && !free;
     if (!isDone && !isNow) continue;
     const a = L.iso(e.a), b = L.iso(e.b);
-    if (clean < 1) s += line(a, isNow ? lerp2(a, b, c.q) : b, `build${isNow ? ' now' : ''}`, `data-edge="${e.id}" style="opacity:${1 - clean}"`);
+    if (clean >= 1) continue;
+    if (headEdges.has(e.id)) {
+      if (isNow && c.q <= 0) continue;
+      const limit = isNow ? c.q : 1, length = G.dist(e.a, e.b);
+      const fragments = isoLines.filter(r => r.id === e.id).map(r => {
+        if (!r.vis && !lay.hidden) return '';
+        const start = G.dist(e.a, r.a) / length, end = G.dist(e.a, r.b) / length;
+        if (limit <= start) return '';
+        const b = G.lerp(r.a, r.b, clamp((limit - start) / (end - start)));
+        const cls = r.vis ? `build${isNow ? ' now' : ''}` : `head-hidden${isNow ? ' active' : ''}`;
+        return line(L.iso(r.a), L.iso(b), cls, `data-edge="${e.id}" data-visibility="${r.vis ? 'visible' : 'hidden'}" style="opacity:${1 - clean}"`);
+      }).join('');
+      s += isNow ? `<g data-action-edge="${e.id}">${fragments}</g>` : fragments;
+    } else s += line(a, isNow ? lerp2(a, b, c.q) : b, `build${isNow ? ' now' : ''}`, `data-edge="${e.id}" style="opacity:${(1 - clean) * (detail ? 0.4 : 1)}"`);
   }
-  if (clean > 0) for (const r of V.iso) {
+  if (clean > 0) for (const r of isoLines) {
     if (r.vis) s += line(L.iso(r.a), L.iso(r.b), 'final', `data-edge="${r.id}" style="opacity:${clean}"`);
     else if (free && lay.hidden) s += line(L.iso(r.a), L.iso(r.b), 'isohid', `data-edge="${r.id}"`);
   }
-  for (const e of solid.edges) if (doneSet.has(e.id) || c.drawing.includes(e.id)) s += line(L.iso(e.a), L.iso(e.b), 'hit', `data-edge="${e.id}"`);
+  for (const e of solid.edges) if (doneSet.has(e.id) || c.drawing.includes(e.id) && (!detail || c.q >= 1)) s += line(L.iso(e.a), L.iso(e.b), 'hit', `data-edge="${e.id}"`);
   if (hl) { const e = solid.edges.find(x => x.id === hl); s += line(L.iso(e.a), L.iso(e.b), 'hlglow'); }
   // העברות
   if (!free) {
-    if (lay.guides !== false && clean < 1) for (const t of c.doneTransfers) {
+    const shownTransfers = detail ? [...(detail.leading ?? []), ...c.doneTransfers.filter(t => c.step.transfers.includes(t))] : c.doneTransfers;
+    if (lay.guides !== false && clean < 1) for (const t of shownTransfers) {
       const col = AXIS_COLOR[G.signedAxis(solid, side, t.to[0], t.to[1])[1]], now = c.step.transfers.includes(t);
-      s += line(L.iso(t.to[0]), L.iso(t.to[1]), 'mark' + (now ? ' now' : ''), `style="stroke:${col};opacity:${(1 - clean) * (now ? 1 : 0.45)}"`);
+      s += line(L.iso(t.to[0]), L.iso(t.to[1]), 'mark' + (now && !detail ? ' now' : ''), `style="stroke:${col};opacity:${(1 - clean) * (now ? 1 : 0.45)}"${detail && now ? ' data-action-guide="true"' : ''}`);
       if (now) for (const p of t.to) s += `<circle cx="${f(L.iso(p)[0])}" cy="${f(L.iso(p)[1])}" r="6" class="tick" style="stroke:${col}"/>`;
     }
     const pr = state.practice;
@@ -135,16 +153,28 @@ export function drawSheet(solid, steps, state) {
       if (pr.target) s += circle(L.iso(t.to[0]), 11, 'target');
     }
     const cur = c.current;
-    if (cur && (!pr || pr.animating)) {
+    if (detail && (state.revealed || pr?.source) && lay.guides !== false) {
+      for (const [view, a, b] of detail.references ?? []) s += line(L[view](a), L[view](b), 'head-datum');
+      const t = c.step.transfers[0];
+      if (t && !cur) {
+        const color = AXIS_COLOR[G.signedAxis(solid, side, ...t.to)[1]];
+        s += line(L[t.view](t.from[0]), L[t.view](t.from[1]), 'srcline', `style="stroke:${color}" data-measure-source="${t.view}"`);
+      }
+      if (t) for (const [a, b] of detail.witnesses ?? []) {
+        const axis = G.signedAxis(solid, side, ...t.to)[1];
+        s += line(L[t.view](a), L[t.view](b), 'head-witness', `style="stroke:${AXIS_COLOR[axis]}"`);
+      }
+    }
+    if (cur && (!pr || pr.animating) && (!detail || lay.guides !== false)) {
       const color = AXIS_COLOR[G.signedAxis(solid, side, cur.to[0], cur.to[1])[1]];
       const sa = L[cur.view](cur.from[0]), sb = L[cur.view](cur.from[1]), da = L.iso(cur.to[0]), db = L.iso(cur.to[1]);
-      s += line(sa, sb, 'srcline', `style="stroke:${color}"`);
+      s += line(sa, sb, 'srcline', `style="stroke:${color}"${detail ? ` data-measure-source="${cur.view}"` : ''}`);
       const m = ease((cur.u - PHASES.open) / (PHASES.travel - PHASES.open));
       s += compass(lerp2(sa, da, m), lerp2(sb, db, m), color);
-      if (cur.phase === 'mark') { const q = ease((cur.u - PHASES.travel) / 0.2); s += line(da, lerp2(da, db, q), 'mark now', `style="stroke:${color}"`); for (const p of [da, db]) s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${6 + 5 * (1 - clamp(q))}" class="tick" style="stroke:${color}"/>`; }
+      if (cur.phase === 'mark') { const q = ease((cur.u - PHASES.travel) / 0.2); s += line(da, lerp2(da, db, q), detail ? 'mark' : 'mark now', `style="stroke:${color}"${detail ? ' data-action-guide="true"' : ''}`); for (const p of [da, db]) s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${6 + 5 * (1 - clamp(q))}" class="tick" style="stroke:${color}"/>`; }
     }
   }
-  s += circle(O, 5, 'pointA') + text(an, [O[0], O[1] + 24], 'ptl');
+  if (!detail || detail.start?.name !== 'A') s += circle(O, 5, 'pointA') + text(an, [O[0], O[1] + 24], 'ptl');
   const slopeEnd = solid.edges.find(e => e.id === 's1')?.b;
   if (!state.points && slopeEnd && showAxes && (free || state.index >= id('C')) && (free || c.doneEdges.includes('s1') || c.drawing.includes('s1')) && clean < 0.5) { const C = L.iso(slopeEnd); s += circle(C, 4.5, 'pointA') + text('C', [C[0] + 13, C[1] - 8], 'ptl'); }
   if (lay.labels && state.points?.length) {
@@ -155,6 +185,11 @@ export function drawSheet(solid, steps, state) {
       const a = sideMap(r.a), b = sideMap(r.b);
       if (G.dist(a, b) > 0.12) s += line(a, b, `given mini-edge${r.vis ? '' : ' hid'}`);
     }
+    if (detail?.sightRay && state.revealed && lay.guides !== false) {
+      const [a, b] = detail.sightRay.map(sideMap);
+      s += arrow(a, b, 'sight-ray', 6);
+      s += line(L.iso(detail.start.p), L.iso(detail.target.p), 'fold-guide fold-y');
+    }
     for (const [view, project, suffix] of [['front', L.front, '₂'], ['top', L.top, '₁'], ['side', sideMap, '₃'], ['iso', L.iso, '']]) {
       const pins = new Map();
       for (const { name, p } of state.points) {
@@ -164,7 +199,10 @@ export function drawSheet(solid, steps, state) {
         pins.set(key, entry);
       }
       for (const { xy, names } of pins.values()) {
-        s += `<g data-point="${names.join(' ')}" data-point-view="${view}">${circle(xy, 4, 'pointA')}${text(ltr(names.map(name => name + suffix).join('=')), [xy[0] + 14, xy[1] - 9], 'fold-point')}</g>`;
+        const starting = detail?.start && names.length === 1 && names[0] === detail.start.name;
+        const target = detail?.target && names.includes(detail.target.name);
+        const labelXY = detail ? [xy[0] + (starting ? -19 : 22), xy[1] + (starting ? 17 : -11)] : [xy[0] + 14, xy[1] - 9];
+        s += `<g data-point="${names.join(' ')}" data-point-view="${view}"${target ? ' data-target-point="true"' : ''}>${circle(xy, 4.5, starting ? 'head-start' : 'pointA')}${text(ltr(names.map(name => name + suffix).join('=')), labelXY, 'fold-point')}</g>`;
       }
     }
   }

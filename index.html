@@ -33,6 +33,7 @@ button[aria-pressed=true]{background:#2b4a77;border-color:#7fb2f5}
 .presets{display:flex;gap:4px;flex-wrap:wrap}
 .presets button{padding:5px 9px;font-size:13px}
 #edgeInfo{min-height:42px;font-size:13.5px;line-height:1.45;color:var(--hl);margin:0}
+body[data-detail=true] #edgeInfo:empty{display:none}
 aside{grid-area:panel;background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0}
 #head{padding:14px 18px 8px;border-bottom:1px solid var(--line)}
 #count{font-size:13px;color:var(--hl);font-weight:600}
@@ -54,6 +55,13 @@ select{font:inherit;color:var(--ink);background:var(--raise);border:1px solid va
 #bar{grid-area:bar;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:8px 12px}
 #scrub{flex:1;min-width:120px;accent-color:var(--hl)}
 #dots{display:flex;flex-wrap:wrap;gap:3px;width:100%;order:-1}
+#dots:empty,#stepPickerLabel[hidden]{display:none}
+#stepPickerLabel{display:flex;gap:8px;align-items:center;width:100%;order:-1;font-size:13px;color:var(--dim)}
+#stepPicker{min-width:0;flex:1;min-height:29px}
+body[data-mode=free] #stepPickerLabel{display:none}
+.chapter-name{font-weight:600;color:var(--dim);margin:8px 0}
+.action-route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;padding:7px 9px;background:var(--stage);border-radius:7px;margin:5px 0}
+.action-route dt{font-size:12px;color:var(--dim)}.action-route dd{margin:0;font-weight:600}
 #dots button{flex:1;height:26px;min-width:24px;padding:0;border:0;background:linear-gradient(var(--line),var(--line)) center/100% 5px no-repeat;border-radius:3px}
 #dots button.done{background-image:linear-gradient(#6c93c8,#6c93c8)}#dots button.now{background-image:linear-gradient(var(--hl),var(--hl));background-size:100% 9px}
 body[data-mode=free] :is(#dots,#prev,#next,#play,#scrub,.speed){display:none}
@@ -63,8 +71,10 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
  body{display:flex;flex-direction:column;height:auto;overflow:auto}
  #stage{display:flex;flex-direction:column}
  .left .view3d{flex:none;height:52vh;min-height:300px}
+ body[data-detail=true] .left .view3d{height:clamp(170px,28vh,280px);min-height:0}
  .sheet{aspect-ratio:1000/780;width:100%}
  #bar{position:sticky;bottom:0;order:2;z-index:5}
+ body[data-detail=true] #bar{position:static}
  aside{order:3}.tabs{margin-inline-start:0}
 }
 </style>
@@ -94,6 +104,7 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
 </main>
 <div id="bar" role="group" aria-label="ניגון">
   <div id="dots"></div>
+  <label id="stepPickerLabel" hidden>פעולת שרטוט <select id="stepPicker"></select></label>
   <button id="prev">הקודם</button><button id="play">▶ הפעל</button><button id="next">הבא</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="מיקום בתוך השלב">
   <div class="speed" role="group" aria-label="מהירות"><button data-speed="0.5" aria-pressed="false">0.5×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button></div>

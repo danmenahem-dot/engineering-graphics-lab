@@ -1,5 +1,6 @@
 import { cellFaces, solidFromFaces } from '../../core/solid-faces.mjs';
 import { SOURCES, VIEW_CAM, POINT, stage, isoStage, axesStep, cleanIso, question, T } from '../lesson-data.mjs';
+import { headConstruction } from './stepped-head.mjs';
 
 const unit = 0.4;
 const p = (x, d, z) => [x * unit, d * unit, z * unit];
@@ -47,12 +48,12 @@ export const solid = solidFromFaces({ W: W * unit, D: D * unit, H: H * unit },
   raw.map(({ v, part }) => ({ v: v.map(q => p(...q)), part: part === 'cap' ? 'rib' : part })), partOf);
 export const PART_NAMES = { base: 'בסיס מדורג', slot: 'תעלת זנב־יונה', ramp: 'שיפוע שמאלי', cap: 'ראש מדורג', pocket: 'כיס עליון' };
 const edges = (...parts) => solid.edges.filter(e => parts.includes(e.part)).map(e => e.id);
+const head = headConstruction(solid, p, { xStep, xEnd, xLip, xCrown, xShelf, dCap0, dCap1, dPocket0, dPocket1, deck, zLip, zBevel, shelf, W, H });
+export const isoVisibility = head.exactVisibility;
 const A = p(0, 0, 0), B = p(W, D, 0), Ramp = p(xRamp, dRamp0, shoulder);
 const P = p(xCrown, dCap0, H), Q = p(xEnd, dPocket0, shelf), F = p(slot.mouthLeft, D, 0);
 export const isoPoints = {
   cuts: [POINT('F', F), POINT('M', Ramp)],
-  cap: [POINT('P', P)],
-  pocket: [POINT('Q', Q)],
 };
 
 export const PROJECTIONS = [
@@ -109,7 +110,7 @@ export const PROJECTIONS = [
 export const STEPS = [
   axesStep('K₂ מגיע משמאל ומלמעלה בחזית, ו־K₁ משמאל ומלפנים במבט העל. מסמנים דרך A את מערכת הצירים הימנית.'),
   isoStage('base', 'מסגרת הבסיס ושני הגבהים', {
-    edges: edges('base'), transfers: [
+    edges: edges('base').filter(id => !head.built.has(id)), transfers: [
       T('top', A, p(W, 0, 0), A, p(W, 0, 0), 'רוחב הבסיס'),
       T('top', A, p(0, D, 0), A, p(0, D, 0), 'עומק הבסיס'),
       T('front', A, p(0, 0, shoulder), A, p(0, 0, shoulder), 'גובה המדרגה'),
@@ -129,23 +130,6 @@ export const STEPS = [
     source: 'Π₂ נותן את הטרפז ואת גובה השיפוע. Π₁ נותן את גבולות העומק שלו.',
     next: 'בונים את הבליטה העליונה מעל מפלס הבסיס.', mistake: 'להעתיק את שיפוע דופן הטרפז במד זווית במקום לחבר את פינותיו.',
   }),
-  isoStage('cap', 'הראש, הבליטה והאלכסון', {
-    edges: edges('cap'), transfers: [
-      T('top', p(xCrown, 0, 0), p(xCrown, dCap0, 0), p(xCrown, 0, 0), p(xCrown, dCap0, 0), 'עומק הפינה P'),
-      T('front', p(xCrown, 0, 0), p(xCrown, 0, H), p(xCrown, dCap0, 0), P, 'גובה הפינה P'),
-    ], what: 'ממקמים את תחתית הבליטה והקצה המשופע לפי הרוחב והגובה בחזית, ומעמידים אותם בעומקי המסגרת העליונה. מחברים את קצות השיפוע.',
-    why: 'פינה כמו P צריכה שלושה נתונים. סדר העבודה הוא רוחב, עומק ואז גובה, כדי שהגובה יעלה מהמקום הנכון בבסיס.',
-    source: 'שבירת הקו ב־Π₂ קובעת רוחב וגובה. גבול המלבן החיצוני ב־Π₁ קובע עומק.',
-    next: 'ממקמים את רצפת הכיס ואת השפות שלה בתוך הראש.', mistake: 'להעלות את הגובה מהמישור הקדמי כשנקודת P יושבת עמוק יותר.',
-  }),
-  isoStage('pocket', 'רצפת הכיס העליון', {
-    edges: edges('pocket'), transfers: [
-      T('top', p(xEnd, dCap0, 0), p(xEnd, dPocket0, 0), p(xEnd, dCap0, shelf), Q, 'כניסה לעומק הכיס'),
-      T('front', p(xEnd, 0, 0), p(xEnd, 0, shelf), p(xEnd, dPocket0, 0), Q, 'גובה רצפת הכיס'),
-    ], what: 'מסמנים את שני עומקי הכיס לאורך y. מעמידים את גובה הרצפה ומחברים אל המפגש של הרצפה עם השיפוע.',
-    why: 'הרצפה אופקית, ולכן כל נקודותיה יושבות באותו גובה. השיפוע קובע את המקום שבו הרצפה נעצרת.',
-    source: 'עומקי הכיס מהמלבן הפנימי ב־Π₁. גובה הרצפה מהקו המקווקו ב־Π₂.',
-    next: 'עוברים למבט K ומנקים את קווי העזר.', mistake: 'למדוד את הכניסה מכיוון לא עקבי או להעמיד את הרצפה בגובה העליון של הראש.',
-  }),
+  ...head.steps,
   cleanIso(),
 ];
