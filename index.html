@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדת גרפיקה הנדסית · איזומטריה לפי K</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="core/theme.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<style>
+body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,410px);grid-template-areas:"top top" "stage panel" "bar panel";gap:10px;padding:10px;height:100dvh;overflow:hidden}
+header{grid-area:top;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:700}
+header h1 small{display:block;font-size:13px;color:var(--dim);font-weight:400}
+.tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px;margin-inline-start:auto}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.view3d:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.tabs button{border-color:transparent;background:transparent}
+button[aria-pressed=true]{background:#2b4a77;border-color:#7fb2f5}
+#stage{grid-area:stage;display:grid;grid-template-columns:minmax(0,10fr) minmax(0,12fr);gap:10px;min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-height:0;gap:6px}
+.left .view3d{flex:1}
+.presets{display:flex;gap:4px;flex-wrap:wrap}
+.presets button{padding:5px 9px;font-size:13px}
+#edgeInfo{min-height:42px;font-size:13.5px;line-height:1.45;color:var(--hl);margin:0}
+aside{grid-area:panel;background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0}
+#head{padding:14px 18px 8px;border-bottom:1px solid var(--line)}
+#count{font-size:13px;color:var(--hl);font-weight:600}
+h2{font-size:23px;margin:2px 0 0}
+#panelBody{padding:6px 18px 14px;overflow:auto;flex:1;font-size:15.5px;line-height:1.5}
+details{border-top:1px solid var(--line);padding:10px 18px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:24px}
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:10px;font-size:13.5px}
+.layers label{display:flex;gap:6px;align-items:center;min-height:26px}
+.layers input[type=checkbox]{width:18px;height:18px}
+select{font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:4px;max-width:100%}
+.layers details,aside details{max-height:46vh;overflow:auto}
+.presets button{min-width:30px;min-height:28px}
+.seg{border:0;padding:0;margin:10px 0;display:flex;gap:6px;flex-wrap:wrap}.seg legend{margin-bottom:6px;font-weight:600}
+.task{color:var(--dim);font-size:13.5px;margin-bottom:4px}.q{font-size:18px;font-weight:700;margin:4px 0 10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}.opts button{font-size:16px;padding:10px}
+.fb{min-height:22px}.fb.ok{color:var(--cz)}.fb.no{color:#ff9d8f}
+.hints{padding-inline-start:20px;color:#c9d6ea}.hint{color:var(--dim)}
+#bar{grid-area:bar;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:8px 12px}
+#scrub{flex:1;min-width:120px;accent-color:var(--hl)}
+#dots{display:flex;flex-wrap:wrap;gap:3px;width:100%;order:-1}
+#dots button{flex:1;height:26px;min-width:24px;padding:0;border:0;background:linear-gradient(var(--line),var(--line)) center/100% 5px no-repeat;border-radius:3px}
+#dots button.done{background-image:linear-gradient(#6c93c8,#6c93c8)}#dots button.now{background-image:linear-gradient(var(--hl),var(--hl));background-size:100% 9px}
+body[data-mode=free] :is(#dots,#prev,#next,#play,#scrub,.speed){display:none}
+body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב · גלגלת לקירוב · העבר עכבר על קו";color:var(--dim);font-size:14px}
+.speed{display:flex;gap:4px}.speed button{padding:5px 9px;direction:ltr}
+@media (max-width:1000px){
+ body{display:flex;flex-direction:column;height:auto;overflow:auto}
+ #stage{display:flex;flex-direction:column}
+ .left .view3d{flex:none;height:52vh;min-height:300px}
+ .sheet{aspect-ratio:1000/780;width:100%}
+ #bar{position:sticky;bottom:0;order:2;z-index:5}
+ aside{order:3}.tabs{margin-inline-start:0}
+}
+</style>
+</head>
+<body data-mode="guided">
+<header>
+  <h1>איזומטריה לפי K<small>תרגיל בית 5 · הרצאה 6, שקופית 13 · פרופורציות לפי השקופית, ללא מידות</small></h1>
+  <div class="legend" aria-label="מקרא צבעים"><span><i style="background:var(--cx)"></i>x רוחב</span><span><i style="background:var(--cy)"></i>y עומק</span><span><i style="background:var(--cz)"></i>z גובה</span><span><i style="background:var(--hl)"></i>נבנה עכשיו</span><span><i style="background:var(--k)"></i>K</span></div>
+  <div class="tabs" role="group" aria-label="מצב עבודה">
+    <button data-mode-btn="guided">לימוד מודרך</button>
+    <button data-mode-btn="free">חקירה חופשית</button>
+    <button data-mode-btn="practice">תרגול עצמאי</button>
+  </div>
+  <button id="full">מסך מלא</button>
+</header>
+<main id="stage">
+  <section class="left" aria-label="מודל תלת־ממדי">
+    <div class="presets"><button data-view="free">מרחב</button><button data-view="front">מבט Π₂</button><button data-view="top">מבט Π₁</button><button data-view="side">מבט משמאל</button><button data-view="k">לפי K</button><button data-zoom="1.2" aria-label="קרב את המודל">＋</button><button data-zoom="0.83" aria-label="הרחק את המודל">－</button></div>
+    <div id="view3d" class="view3d" tabindex="0" role="img" aria-label="מודל תלת־ממדי של הגוף. גרירה או מקשי חצים מסובבים, גלגלת מקרבת"></div>
+    <p id="edgeInfo" aria-live="polite"></p>
+  </section>
+  <section id="sheet" class="sheet" role="img" aria-label="דף שרטוט: מבטי Π₂ ו־Π₁ והאיזומטריה הנבנית"></section>
+</main>
+<div id="bar" role="group" aria-label="ניגון">
+  <div id="dots"></div>
+  <button id="prev">הקודם</button><button id="play">▶ הפעל</button><button id="next">הבא</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="מיקום בתוך השלב">
+  <div class="speed" role="group" aria-label="מהירות"><button data-speed="0.5" aria-pressed="false">0.5×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button></div>
+</div>
+<aside aria-label="הסבר">
+  <div id="head" aria-live="polite"><div id="count"></div><h2 id="stepTitle"></h2></div>
+  <div id="panelBody" tabindex="0"></div>
+  <details>
+    <summary>שכבות ותצוגה</summary>
+    <div class="layers">
+      <label><input type="checkbox" data-layer="faces">פאות</label>
+      <label><input type="checkbox" data-layer="parts">צבע לפי חלק</label>
+      <label><input type="checkbox" data-layer="hidden">קווים נסתרים</label>
+      <label><input type="checkbox" data-layer="axes">צירים</label>
+      <label><input type="checkbox" data-layer="planes">לוחות Π₁, Π₂</label>
+      <label><input type="checkbox" data-layer="guides">קווי עזר והטלה</label>
+      <label><input type="checkbox" data-layer="labels">תוויות</label>
+      <label><input type="checkbox" data-layer="future">שלד הקווים שטרם נבנו</label>
+      <label style="grid-column:1/-1">אטימות הפאות <input id="alpha" type="range" min="0" max="100" value="72"></label>
+      <label style="grid-column:1/-1">הדגשת קצה <select id="edgeSelect"><option value="">ללא</option></select></label>
+    </div>
+  </details>
+</aside>
+<script type="module">
+import * as topic from './topics/isometry-k/hw5.mjs';
+import { startLab } from './core/app.mjs';
+startLab(topic);
+</script>
+</body>
+</html>
