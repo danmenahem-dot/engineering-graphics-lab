@@ -186,8 +186,7 @@ export function startLab(topic, part) {
   }
   // ---------- הדגשה משותפת ----------
   function setHighlight(id) {
-    const d = !free() && step().detail;
-    if (id && d && (st.mode === 'practice' && !st.pr.done || id !== d.edge && !d.focus?.includes(id))) id = null;
+    // הדגשה במעבר עכבר פועלת בכל המצבים ובכל השלבים, כולל בנייה מודרכת ותרגול (בקשת המשתמש)
     if (st.highlight === id) return; st.highlight = id;
     const box = $('#edgeInfo');
     if (!id) box.textContent = '';
