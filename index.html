@@ -6,12 +6,20 @@
 <title>מעבדת גרפיקה הנדסית · איזומטריה לפי K</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="core/theme.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","bracket-model":"./vendor/bracket/geometry.mjs"}}</script>
 <style>
 body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,410px);grid-template-areas:"top top" "stage panel" "bar panel";gap:10px;padding:10px;height:100dvh;overflow:hidden}
 header{grid-area:top;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{font-size:19px;margin:0;font-weight:700}
 header h1 small{display:block;font-size:13px;color:var(--dim);font-weight:400}
+.exercise-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.exercise-controls label{color:var(--dim);font-size:14px}
+.exercise-controls select{min-height:32px}
+.lesson-switch{display:flex;gap:4px;flex-wrap:wrap}
+.lesson-switch a{font-size:14px;color:var(--ink);text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:7px}
+.lesson-switch a[aria-current=page]{background:#2b4a77;border-color:#7fb2f5}
+.lesson-switch a:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+body[data-part=iso] #allGuidesLabel{display:none}
 .tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px;margin-inline-start:auto}
 button{font:inherit;font-size:14px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--dim)}
@@ -63,7 +71,11 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
 </head>
 <body data-mode="guided">
 <header>
-  <h1>איזומטריה לפי K<small>תרגיל בית 5 · הרצאה 6, שקופית 13 · פרופורציות לפי השקופית, ללא מידות</small></h1>
+  <h1>מעבדת גרפיקה הנדסית<small id="exerciseDescription"></small></h1>
+  <div class="exercise-controls">
+    <label for="exercise">תרגיל</label><select id="exercise"></select>
+    <nav class="lesson-switch" aria-label="חלק בתרגיל"><a id="toProjections">היטלים בפריסה</a><a id="toIso">איזומטריה</a></nav>
+  </div>
   <div class="legend" aria-label="מקרא צבעים"><span><i style="background:var(--cx)"></i>x רוחב</span><span><i style="background:var(--cy)"></i>y עומק</span><span><i style="background:var(--cz)"></i>z גובה</span><span><i style="background:var(--hl)"></i>נבנה עכשיו</span><span><i style="background:var(--k)"></i>K</span></div>
   <div class="tabs" role="group" aria-label="מצב עבודה">
     <button data-mode-btn="guided">לימוד מודרך</button>
@@ -78,7 +90,7 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
     <div id="view3d" class="view3d" tabindex="0" role="img" aria-label="מודל תלת־ממדי של הגוף. גרירה או מקשי חצים מסובבים, גלגלת מקרבת"></div>
     <p id="edgeInfo" aria-live="polite"></p>
   </section>
-  <section id="sheet" class="sheet" role="img" aria-label="דף שרטוט: מבטי Π₂ ו־Π₁ והאיזומטריה הנבנית"></section>
+  <section id="sheet" class="sheet" role="img" aria-label="דף שרטוט ובו היטלים ואיזומטריה"></section>
 </main>
 <div id="bar" role="group" aria-label="ניגון">
   <div id="dots"></div>
@@ -98,6 +110,7 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
       <label><input type="checkbox" data-layer="axes">צירים</label>
       <label><input type="checkbox" data-layer="planes">לוחות Π₁, Π₂</label>
       <label><input type="checkbox" data-layer="guides">קווי עזר והטלה</label>
+      <label id="allGuidesLabel"><input type="checkbox" data-layer="allGuides">כל תחנות ההעברה</label>
       <label><input type="checkbox" data-layer="labels">תוויות</label>
       <label><input type="checkbox" data-layer="future">שלד הקווים שטרם נבנו</label>
       <label style="grid-column:1/-1">אטימות הפאות <input id="alpha" type="range" min="0" max="100" value="72"></label>
@@ -106,9 +119,30 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
   </details>
 </aside>
 <script type="module">
-import * as topic from './topics/isometry-k/hw5.mjs';
+import { exercises } from './topics/catalog.mjs';
 import { startLab } from './core/app.mjs';
-startLab(topic);
+const params = new URLSearchParams(location.search);
+const exercise = exercises.find(e => e.id === params.get('exercise')) ?? exercises[0];
+const part = params.get('part') === 'iso' || (!params.has('part') && !params.has('exercise') && params.has('step')) ? 'iso' : 'projections';
+const linkTo = (id, section) => {
+  const query = new URLSearchParams({ exercise: id, part: section });
+  const mode = document.body.dataset.mode ?? params.get('mode');
+  if (mode && mode !== 'guided') query.set('mode', mode);
+  return '?' + query;
+};
+document.body.dataset.part = part;
+document.querySelector('#exerciseDescription').textContent = exercise.description + ' · פרופורציות מהשרטוט, ללא מידות';
+const select = document.querySelector('#exercise');
+for (const e of exercises) select.add(new Option(e.label, e.id, e.id === exercise.id, e.id === exercise.id));
+select.onchange = () => location.assign(linkTo(select.value, 'projections'));
+for (const [id, section] of [['toProjections', 'projections'], ['toIso', 'iso']]) {
+  const link = document.getElementById(id);
+  if (part === section) link.setAttribute('aria-current', 'page');
+  const refreshLink = () => { link.href = linkTo(exercise.id, section); };
+  refreshLink();
+  new MutationObserver(refreshLink).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+}
+startLab(await exercise.load(), part);
 </script>
 </body>
 </html>

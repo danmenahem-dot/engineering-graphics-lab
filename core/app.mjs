@@ -4,16 +4,18 @@ import { sheetSVG, ltr, AXIS_COLOR } from './drawing.mjs';
 import { createScene } from './scene3d.mjs';
 import { construction, stepDuration, ease, clamp, TR } from './timeline.mjs';
 import { fields, refHTML } from './teaching.mjs';
+import { getProjectionLines, projectionSVG } from './projection-sheet.mjs';
 
-export function startLab(topic) {
-  const { solid, STEPS, PART_NAMES } = topic, P = G.projector(solid);
+export function startLab(topic, part) {
+  const { solid, PART_NAMES } = topic, P = G.projector(solid);
+  const projections = part === 'projections', STEPS = projections ? topic.PROJECTIONS : topic.STEPS;
   const $ = s => document.querySelector(s);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scene = createScene($('#view3d'), solid), sheet = $('#sheet');
   const st = {
     mode: 'guided', index: 0, t: 0, playing: false, speed: 1, side: 'left', highlight: null, pinned: null,
     pose: { ...STEPS[0].cam, zoom: 1 }, poseFrom: null, poseT: 1, userPose: false,
-    layers: { faces: true, alpha: 0.72, parts: true, hidden: true, axes: true, planes: false, guides: true, labels: true, future: true },
+    layers: { faces: true, alpha: 0.72, parts: true, hidden: true, axes: true, planes: false, guides: true, labels: true, future: true, allGuides: false },
     pr: { j: 0, stage: 'view', hint: 0, done: false, feedback: '', ok: null, target: null, removed: null },
   };
   const step = () => STEPS[st.index];
@@ -23,14 +25,18 @@ export function startLab(topic) {
   function frame() {
     const c = construction(STEPS, st.index, st.t), pr = st.pr, practice = st.mode === 'practice';
     const transfer = practice ? step().transfers[pr.j] : null;
-    const done = free() ? null : new Set(c.doneEdges.concat(c.q >= 1 ? c.drawing : []));
+    const done = free() || projections ? null : new Set(c.doneEdges.concat(c.q >= 1 ? c.drawing : []));
+    const points = projections ? step().projection.points : step().points ?? topic.isoPoints?.[step().id] ?? [];
+    const showPoints = !free() && (!practice || pr.done || st.playing || pr.hint >= 3);
     let mark = null;
     if (!free() && c.current && c.current.phase === 'mark' && (!practice || st.playing)) mark = { a: c.current.to[0], b: c.current.to[1], axis: G.signedAxis(solid, 'left', ...c.current.to)[1], q: ease((c.current.u - 0.72) / 0.2) };
-    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() ? [] : c.drawing, q: c.q, mark, k: free() || ['given', 'k2', 'k1', 'system'].includes(step().id) });
-    sheet.innerHTML = sheetSVG(solid, STEPS, {
+    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: showPoints ? points : [] });
+    const viewState = {
       index: st.index, t: st.t, side: st.side, highlight: st.highlight, layers: st.layers, free: free(),
-      practice: practice ? { transfer, source: pr.hint >= 2 && !pr.done, target: pr.hint >= 3 && !pr.done, animating: st.playing } : null,
-    });
+      points: showPoints ? points : [], hasK: topic.hasK,
+      practice: practice ? { transfer, source: pr.hint >= 2 && !pr.done, target: pr.hint >= 3 && !pr.done, animating: st.playing, hint: pr.hint, done: pr.done } : null,
+    };
+    sheet.innerHTML = projections ? projectionSVG(topic, viewState) : sheetSVG(solid, STEPS, viewState);
     $('#scrub').value = Math.round(st.t / stepDuration(step()) * 1000);
   }
   let raf = 0, last = 0;
@@ -86,9 +92,10 @@ export function startLab(topic) {
     else if (free()) {
       const sys = G.axisSystem(solid, st.side);
       el.innerHTML = `<fieldset class="seg"><legend>מאיפה מסתכלים (K)</legend>
-        <button data-side="left" aria-pressed="${st.side === 'left'}">משמאל (התרגיל)</button><button data-side="right" aria-pressed="${st.side === 'right'}">מימין</button></fieldset>
+        <button data-side="left" aria-pressed="${st.side === 'left'}">משמאל${topic.hasK ? ' (התרגיל)' : ''}</button><button data-side="right" aria-pressed="${st.side === 'right'}">מימין</button></fieldset>
         <p><b>${sys.name}</b>: ${ltr('+x')} ${st.side === 'left' ? 'שמאלה' : 'ימינה'}, ${ltr('+y')} קדימה, ${ltr('+z')} למעלה. מהראשית הקרובה לעין הגוף נמשך ב־${ltr('−x')}, ${ltr('−y')}, ${ltr('+z')}.</p>
-        <p class="ref"><b>מרצה: הרצאה 5, שקופית 16</b><br>${st.side === 'right' ? '<span class="extra">השלמה:</span> בתרגיל K בא משמאל. המבט מימין הוא ניסוי להשוואה, וגם בו K₁ ו־K₂ משתנים יחד, כי הם שני היטלים של אותו כיוון.' : 'K₁ ו־K₂ הם שני היטלים של אותו כיוון, ולכן הם משתנים יחד.'}</p>
+        <p class="ref"><b>מרצה: הרצאה 5, שקופית 16</b><br>${topic.hasK ? st.side === 'right' ? '<span class="extra">השלמה:</span> בתרגיל K בא משמאל. המבט מימין הוא ניסוי להשוואה, וגם בו K₁ ו־K₂ משתנים יחד, כי הם שני היטלים של אותו כיוון.' : 'K₁ ו־K₂ הם שני היטלים של אותו כיוון, ולכן הם משתנים יחד.' : 'כיוון שנבחר בהמחשה לפי האיזומטריה הנתונה.'}</p>
+        ${projections ? '<p class="hint">בדף הפרוס Π₃ נשאר מבט משמאל. הסיבוב משפיע על המודל התלת־ממדי בלבד.</p>' : ''}
         <p class="hint">העבר את העכבר על קו בשרטוט או במודל כדי לראות אותו בכל המבטים.</p>`;
       for (const b of el.querySelectorAll('[data-side]')) b.onclick = () => { st.side = b.dataset.side; moveCamera({ az: st.side === 'left' ? -45 : 45, el: 35.26 }); renderPanel(); };
     } else renderPractice(el);
@@ -122,7 +129,7 @@ export function startLab(topic) {
        <div class="opts" role="group" aria-labelledby="q">${q.options.map((o, i) => `<button data-opt="${i}" ${busy || pr.removed === i ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>
        <p class="fb ${pr.ok === false ? 'no' : 'ok'}" role="status">${pr.feedback}</p>
        <button id="hintBtn" ${busy ? 'disabled' : ''}>${['רמז 1: שאלת כיוון', 'רמז 2: הסימן בשרטוט', 'רמז 3: הצעד על נקודה אחת', 'רמז 4: הדגמה', 'הודגם'][pr.hint]}</button>
-       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`;
+       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : projections && s.projection.points.length ? 'קווי העזר הראשונים מסומנים ואפשרות שגויה אחת הוסרה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`;
     for (const b of el.querySelectorAll('[data-opt]')) b.onclick = () => {
       const o = q.options[+b.dataset.opt]; pr.ok = o.ok; pr.feedback = o.fb;
       if (o.ok) { if (s.transfers.length && pr.stage === 'view') { pr.stage = 'axis'; pr.removed = null; } else advancePractice(false); }
@@ -146,6 +153,18 @@ export function startLab(topic) {
       const e = solid.edges.find(x => x.id === id), i = G.edgeInfo(solid, e, st.side), n = v => v.toFixed(1);
       box.textContent = i.axis ? `קצה ב${PART_NAMES[e.part]}: מקביל לציר ${i.axis}. אורך אמיתי ${n(i.trueLength)}, ובאיזומטריה ${n(i.iso)}. ב־Π₂: ${i.front < 0.01 ? 'נקודה' : n(i.front)}, ב־Π₁: ${i.top < 0.01 ? 'נקודה' : n(i.top)}.`
         : `קצה ב${PART_NAMES[e.part]}: נטוי. אורך אמיתי ${n(i.trueLength)}, ב־Π₂ ${n(i.front)}, ב־Π₁ ${n(i.top)}, באיזומטריה ${n(i.iso)}. לכן בונים אותו מנקודות הקצה.`;
+      if (projections) {
+        const lines = getProjectionLines(solid);
+        const statuses = [['front', 'Π₂'], ['top', 'Π₁'], ['side', 'Π₃']].map(([view, name]) => {
+          const segments = lines[view].filter(segment => segment.id === id);
+          const visible = segments.some(segment => segment.vis);
+          const hidden = segments.some(segment => !segment.vis);
+          const reason = !segments.length ? 'מתקצר לנקודה' : visible && hidden ? 'פאה מסתירה חלק מהקצה' : visible
+            ? 'הקצה פונה לקו הראייה' : 'פאה נמצאת לפני הקצה';
+          return `${name} — ${reason}`;
+        });
+        box.textContent = `קצה ב${PART_NAMES[e.part]}. ${statuses.join(' · ')}.`;
+      }
     }
     redraw();
   }
@@ -195,6 +214,6 @@ export function startLab(topic) {
   new ResizeObserver(redraw).observe(v3);
   window.__lab = { state: () => JSON.parse(JSON.stringify(st)), steps: STEPS.map(s => ({ id: s.id, n: s.transfers.length })), goStep, setMode, duration: () => stepDuration(step()), finish: () => { st.t = st.pr.target ?? stepDuration(step()); st.pr.target = null; st.playing = false; st.poseT = 1; st.pose = { zoom: 1, ...(st.poseTo || st.pose) }; renderPanel(); updatePlay(); frame(); }, answer: () => question()?.options.findIndex(o => o.ok) };
   const q = new URLSearchParams(location.search);
-  if (q.get('mode')) st.mode = q.get('mode');
-  st.index = clamp(+(q.get('step') || 1) - 1, 0, STEPS.length - 1); setMode(st.mode);
+  if (['guided', 'free', 'practice'].includes(q.get('mode'))) st.mode = q.get('mode');
+  st.index = clamp((Number.parseInt(q.get('step'), 10) || 1) - 1, 0, STEPS.length - 1); setMode(st.mode);
 }

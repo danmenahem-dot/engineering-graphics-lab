@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .view3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .labels3d{position:absolute;inset:0;pointer-events:none}
 .labels3d span{position:absolute;transform:translate(-50%,-50%);font:700 17px var(--math);text-shadow:0 0 6px var(--bg),0 0 3px var(--bg);white-space:nowrap}
+.anchor3d{position:absolute;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:var(--hl);outline:1px solid var(--stage)}
 .sheet{position:relative;min-height:0;min-width:0;background:var(--stage);border-radius:12px;overflow:hidden}
 .sheet svg{width:100%;height:100%;display:block}
 svg line,svg path{stroke-linecap:round;fill:none}
@@ -60,3 +61,11 @@ text.captext{font-size:17px;font-weight:700}
 .ref{font-size:13px;color:var(--dim);margin-top:12px}
 .ref b{color:var(--cz);font-weight:700}
 .ref .extra{color:var(--cx)}
+.fold-axis{stroke:var(--dim);stroke-width:1.25}
+.fold-miter{stroke:var(--dim);stroke-width:1.5;stroke-dasharray:8 5}
+.fold-guide{stroke-width:2;stroke-dasharray:7 4;pointer-events:none}
+.fold-x{stroke:var(--cx)}.fold-y{stroke:var(--cy)}.fold-z{stroke:var(--cz)}
+.fold-all{opacity:.24;stroke-width:1.1}
+.fold-point{font:700 16px var(--math);fill:var(--hl);paint-order:stroke;stroke:var(--stage);stroke-width:3}
+.miter-point{fill:var(--cy)}
+.mini-edge{stroke-width:1.5;opacity:.78}

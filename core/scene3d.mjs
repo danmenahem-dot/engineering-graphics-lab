@@ -10,7 +10,10 @@ const rad = d => d * Math.PI / 180;
 
 export function createScene(host, solid) {
   const { W, D, H } = solid;
+  const slopeEnd = solid.edges.find(e => e.id === 's1')?.b;
   const colors = { ink: css('--ink'), dim: css('--dim'), hid: css('--hidden'), x: css('--cx'), y: css('--cy'), z: css('--cz'), hl: css('--hl'), k: css('--k'), base: css('--part-base'), slope: css('--part-slope'), rib: css('--part-rib'), notch: css('--part-notch') };
+  const tones = { wall: 'base', slot: 'notch', ramp: 'slope', cap: 'rib', pocket: 'notch' };
+  const partColor = part => colors[tones[part] ?? part] ?? colors.ink;
   const toW = ([u, d, h]) => new THREE.Vector3(u - W / 2, h - H / 2, D / 2 - d);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -83,13 +86,13 @@ export function createScene(host, solid) {
     camera.left = -hw; camera.right = hw; camera.top = hh; camera.bottom = -hh; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     for (const f of faces) {
       f.m.visible = lay.faces && lay.alpha > 0.01;
-      f.m.material.color.set(lay.parts ? colors[f.face.part] : colors.base).multiplyScalar(f.shade);
+      f.m.material.color.set(lay.parts ? partColor(f.face.part) : colors.base).multiplyScalar(f.shade);
       f.m.material.opacity = lay.alpha; f.m.material.depthWrite = true;
     }
     for (const [id, o] of edges) {
       const done = !state.done || state.done.has(id), now = state.now?.includes(id), hl = state.highlight === id;
       const strength = done ? 1 : now ? 0.2 + 0.8 * state.q : lay.future ? 0.22 : 0;
-      o.vis.visible = strength > 0; o.vis.material.opacity = strength; o.vis.material.color.set(now ? colors.hl : lay.parts && o.e.part !== 'base' ? colors[o.e.part] : colors.ink);
+      o.vis.visible = strength > 0; o.vis.material.opacity = strength; o.vis.material.color.set(now ? colors.hl : lay.parts && o.e.part !== 'base' ? partColor(o.e.part) : colors.ink);
       o.vis.material.depthTest = lay.faces; o.hid.visible = lay.hidden && lay.faces && strength > 0.1; o.hid.material.opacity = 0.75 * Math.max(strength, 0.3);
       o.glow.visible = !!hl; o.glow.material.opacity = 0.95;
     }
@@ -110,12 +113,16 @@ export function createScene(host, solid) {
     const items = [], ax = axisGroups[state.side];
     if (lay.labels) {
       items.push({ text: state.side === 'left' ? 'A' : 'A′', p: ax.origin, color: colors.hl, dy: 16 });
-      if (!state.done || state.done.has('s1') || state.now?.includes('s1')) items.push({ text: 'C', p: toW(solid.edges.find(e => e.id === 's1').b), color: colors.hl, dy: -12 });
+      if (!state.points && slopeEnd && (!state.done || state.done.has('s1') || state.now?.includes('s1'))) items.push({ text: 'C', p: toW(slopeEnd), color: colors.hl, dy: -12 });
+      for (const { name, p } of state.points ?? []) if (name !== 'A') items.push({ text: name, p: toW(p), color: colors.hl, dy: -12, point: true });
       if (lay.axes) items.push(...ax.tips);
       if (lay.planes) items.push({ text: 'Π₂', p: toW([W + off - 6, D + off, H + off - 6]), color: colors.ink }, { text: 'Π₁', p: toW([W + off - 8, -off + 8, -off]), color: colors.ink });
       if (kArrow.visible) items.push({ text: 'K', p: kw.clone().multiplyScalar(136), color: colors.k });
     }
-    labels.innerHTML = items.map(t => { const [x, y] = screen(t.p); return `<span style="left:${x.toFixed(1)}px;top:${(y + (t.dy || 0)).toFixed(1)}px;color:${t.color}">⁦${t.text}⁩</span>`; }).join('');
+    labels.innerHTML = items.map(t => {
+      const [x, y] = screen(t.p), style = `left:${x.toFixed(1)}px;top:`;
+      return `${t.point ? `<i class="anchor3d" style="${style}${y.toFixed(1)}px"></i>` : ''}<span style="${style}${(y + (t.dy || 0)).toFixed(1)}px;color:${t.color}">⁦${t.text}⁩</span>`;
+    }).join('');
   }
   // הקצה הקרוב ביותר לסמן (במרחק מסך)
   function pick(x, y) {

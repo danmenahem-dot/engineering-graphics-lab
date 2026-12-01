@@ -14,14 +14,15 @@ export function layout(solid, side = 'left') {
     iso: p => { const [a, b] = iso(p); return [o[0] + KI * a, o[1] - KI * b]; },
   };
 }
-const cache = new Map();
+const cache = new WeakMap();
 function views(solid, side) {
-  const key = side;
-  if (!cache.has(key)) {
+  const variants = cache.get(solid) ?? {};
+  if (!variants[side]) {
     const P = G.projector(solid);
-    cache.set(key, { front: G.viewLines(solid, p => p, G.VIEW_EYE.front), top: G.viewLines(solid, p => p, G.VIEW_EYE.top), iso: solid.edges.flatMap(e => G.runs(solid, e, G.kEye(side), 96)), P });
+    variants[side] = { front: G.viewLines(solid, p => p, G.VIEW_EYE.front), top: G.viewLines(solid, p => p, G.VIEW_EYE.top), side: G.viewLines(solid, p => p, G.VIEW_EYE.side), iso: solid.edges.flatMap(e => G.runs(solid, e, G.kEye(side), 96)), P };
+    cache.set(solid, variants);
   }
-  return cache.get(key);
+  return variants[side];
 }
 const f = n => Math.round(n * 10) / 10;
 const line = (a, b, cls, extra = '') => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" class="${cls}" ${extra}/>`;
@@ -43,9 +44,9 @@ function compass(a, b, color) {
 
 export function caption(solid, side, steps, c) {
   const cur = c.current;
-  if (!cur) return c.step.edges.length && c.q < 1 ? { n: '④', text: 'משרטטים את הקווים דרך הנקודות שסומנו, במקביל לצירים', color: 'var(--ink)' } : null;
+  if (!cur) return c.step.edges.length && c.q < 1 ? { n: '④', text: c.step.drawCaption ?? 'משרטטים את הקווים דרך הנקודות שסומנו', color: 'var(--ink)' } : null;
   const ax = G.signedAxis(solid, side, cur.to[0], cur.to[1]), color = AXIS_COLOR[ax[1]], head = cur.n > 1 ? `${cur.j + 1}/${cur.n} · ` : '';
-  const view = cur.view === 'front' ? 'Π₂' : 'Π₁';
+  const view = { front: 'Π₂', top: 'Π₁' }[cur.view];
   const t = { open: ['①', `${head}פותחים את המחוגה ב־${view}: ${cur.label}`], travel: ['②', `${head}מעבירים לאיזומטריה בלי לשנות את הפתח`], mark: ['③', `${head}מסמנים לאורך ${ltr(ax)}`] }[cur.phase];
   return { n: t[0], text: t[1], color };
 }
@@ -76,16 +77,17 @@ export function drawSheet(solid, steps, state) {
   const k2a = [ex + sg * 52, Y12 - GAP - K * 68], k2b = [ex + sg * 14, Y12 - GAP - K * 56];
   const k1a = [ex + sg * 52, Y12 + GAP + K * solid.D + 42], k1b = [ex + sg * 14, Y12 + GAP + K * solid.D + 6];
   const on = k => steps[state.index].id === k && !free ? ' on' : '';
-  s += arrow(k2a, k2b, 'karrow' + on('k2')) + text('K₂', [k2a[0] + sg * 6, k2a[1] - 10], 'kl') + arrow(k1a, k1b, 'karrow' + on('k1')) + text('K₁', [k1a[0] + sg * 6, k1a[1] + 17], 'kl');
-  s += line([440, 20], [440, VB.h - 20], 'divider') + text(`איזומטריה לפי K · ${G.axisSystem(solid, side).name}`, [720, 36], 'title');
+  if (state.hasK !== false) s += arrow(k2a, k2b, 'karrow' + on('k2')) + text('K₂', [k2a[0] + sg * 6, k2a[1] - 10], 'kl') + arrow(k1a, k1b, 'karrow' + on('k1')) + text('K₁', [k1a[0] + sg * 6, k1a[1] + 17], 'kl');
+  s += line([440, 20], [440, VB.h - 20], 'divider') + text(`איזומטריה${state.hasK === false ? '' : ' לפי K'} · ${G.axisSystem(solid, side).name}`, [720, 36], 'title');
 
   // ---------- איזומטריה ----------
   const sys = G.axisSystem(solid, side), O = L.iso(sys.origin);
-  const showAxes = free || state.index >= id('system');
+  const firstAxes = id('system') >= 0 ? id('system') : id('axes');
+  const showAxes = free || state.index >= firstAxes;
   const checking = free || (steps[state.index].id === 'check');
   const clean = free ? 1 : checking ? c.q : 0;
   if (showAxes && lay.axes !== false) {
-    const grow = free || state.index > id('system') ? 1 : ease(state.t / 2.5);
+    const grow = free || state.index > firstAxes ? 1 : ease(state.t / 2.5);
     for (const [key, dir] of [['x', sys.x], ['y', sys.y], ['z', sys.z]]) {
       const sign = key === 'z' ? 1 : -1;                       // לאיזה סימן הגוף נמשך
       const len = key === 'x' ? solid.W : key === 'y' ? solid.D : solid.H;
@@ -143,7 +145,29 @@ export function drawSheet(solid, steps, state) {
     }
   }
   s += circle(O, 5, 'pointA') + text(an, [O[0], O[1] + 24], 'ptl');
-  if (showAxes && (free || state.index >= id('C')) && (free || c.doneEdges.includes('s1') || c.drawing.includes('s1')) && clean < 0.5) { const C = L.iso(solid.edges.find(e => e.id === 's1').b); s += circle(C, 4.5, 'pointA') + text('C', [C[0] + 13, C[1] - 8], 'ptl'); }
+  const slopeEnd = solid.edges.find(e => e.id === 's1')?.b;
+  if (!state.points && slopeEnd && showAxes && (free || state.index >= id('C')) && (free || c.doneEdges.includes('s1') || c.drawing.includes('s1')) && clean < 0.5) { const C = L.iso(slopeEnd); s += circle(C, 4.5, 'pointA') + text('C', [C[0] + 13, C[1] - 8], 'ptl'); }
+  if (lay.labels && state.points?.length) {
+    const sideMap = p => { const [d, h] = V.P.side(p); return [274 + d * 1.35, 762 - h * 1.35]; };
+    s += text('Π₃ · צד שמאל', [324, 630], 'title');
+    for (const r of V.side) {
+      if (!r.vis && !lay.hidden) continue;
+      const a = sideMap(r.a), b = sideMap(r.b);
+      if (G.dist(a, b) > 0.12) s += line(a, b, `given mini-edge${r.vis ? '' : ' hid'}`);
+    }
+    for (const [view, project, suffix] of [['front', L.front, '₂'], ['top', L.top, '₁'], ['side', sideMap, '₃'], ['iso', L.iso, '']]) {
+      const pins = new Map();
+      for (const { name, p } of state.points) {
+        const xy = project(p).map(f), key = xy.join(',');
+        const entry = pins.get(key) ?? { xy, names: [] };
+        entry.names.push(name);
+        pins.set(key, entry);
+      }
+      for (const { xy, names } of pins.values()) {
+        s += `<g data-point="${names.join(' ')}" data-point-view="${view}">${circle(xy, 4, 'pointA')}${text(ltr(names.map(name => name + suffix).join('=')), [xy[0] + 14, xy[1] - 9], 'fold-point')}</g>`;
+      }
+    }
+  }
   // כיתוב פעולה
   const cap = free || (state.practice && !state.practice.animating) ? null : caption(solid, side, steps, c);
   if (cap) s += `<g class="cap"><rect x="458" y="56" width="526" height="46" rx="10" style="stroke:${cap.color}"/><text x="721" y="86" class="captext" direction="rtl"><tspan style="fill:${cap.color}">${cap.n}</tspan> ${cap.text}</text></g>`;

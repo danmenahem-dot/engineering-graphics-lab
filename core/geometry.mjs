@@ -60,22 +60,24 @@ function segDist2(p, a, b, i, j) {
   const t = Math.max(0, Math.min(1, ((p[i] - a[i]) * dx + (p[j] - a[j]) * dy) / l));
   return (a[i] + t * dx - p[i]) ** 2 + (a[j] + t * dy - p[j]) ** 2;
 }
-function inside(face, p) {
+function inside(face, p, coverSeams) {
   const ax = face.n.map(Math.abs), k = ax.indexOf(Math.max(...ax)), [i, j] = [0, 1, 2].filter(q => q !== k), v = face.v;
   let c = false;
   for (let a = 0, b = v.length - 1; a < v.length; b = a++) {
     const ya = v[a][j], yb = v[b][j];
     if ((ya > p[j]) !== (yb > p[j]) && p[i] < (v[b][i] - v[a][i]) * (p[j] - ya) / (yb - ya) + v[a][i]) c = !c;
   }
-  if (!c) return false;
-  for (let a = 0, b = v.length - 1; a < v.length; b = a++) if (segDist2(p, v[b], v[a], i, j) < 1e-4) return false; // על שפה = לא מוסתר
-  return true;
+  if (!c && !coverSeams) return false;
+  for (let a = 0, b = v.length - 1; a < v.length; b = a++) {
+    if (segDist2(p, v[b], v[a], i, j) < (coverSeams ? 1e-12 : 1e-4)) return !!coverSeams;
+  }
+  return c;
 }
 export function isHidden(solid, p, eye) {
   for (const f of solid.faces) {
     const den = dot(f.n, eye); if (Math.abs(den) < 1e-9) continue;
     const t = dot(f.n, sub(f.v[0], p)) / den; if (t <= 1e-3) continue;
-    if (inside(f, add(p, mul(eye, t)))) return true;
+    if (inside(f, add(p, mul(eye, t)), solid.coverFaceSeams)) return true;
   }
   return false;
 }
