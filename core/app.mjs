@@ -36,7 +36,10 @@ export function startLab(topic, part) {
     const showPoints = !free() && (!practice || pr.done || st.playing || pr.hint >= 3);
     let mark = null;
     if (!free() && c.current && c.current.phase === 'mark' && (!practice || st.playing)) mark = { a: c.current.to[0], b: c.current.to[1], axis: G.signedAxis(solid, 'left', ...c.current.to)[1], q: ease((c.current.u - 0.72) / 0.2) };
-    const actionPoints = detail
+    const actionPoints = detail?.actions
+      ? [...new Map((revealed ? detail.actions : detail.actions.filter(a => a.transfer).slice(0, pr.j + 1))
+          .flatMap((a, i, list) => [a.start, (revealed || i < list.length - 1 || !a.transfer) && a.target]).filter(Boolean).map(q => [q.name, q])).values()]
+      : detail
       ? [detail.start, (revealed || detail.edge) && detail.target, revealed && detail.split].filter(Boolean) : showPoints ? points : [];
     const actionEdges = detail && revealed ? detail.focus ?? (c.q > 0 && detail.edge ? [detail.edge] : []) : [];
     scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() || waiting ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: actionPoints, detail: !!detail, focusEdges: actionEdges });
@@ -106,6 +109,10 @@ export function startLab(topic, part) {
   const route = (s, reveal) => {
     const d = s.detail;
     if (!d) return '';
+    if (d.actions) {
+      const done = reveal ? d.actions.length : d.actions.filter(a => a.transfer).length && st.pr.j;
+      return `<p class="chapter-name">${d.chapter}</p><ol class="action-list">${d.actions.map((a, i) => `<li>${ltr(a.start.name + (i < done || reveal ? ' → ' + a.target.name : ' → ?'))}${(i < done || reveal) && a.along ? ` <span class="along">${ltr(a.along)}</span>` : ''}${reveal && a.kind ? ` <span class="along">${a.kind}</span>` : ''}</li>`).join('')}</ol>`;
+    }
     const rows = [
       ['נקודת התחלה', d.start?.name], ['כיוון ההעברה', reveal && d.along],
       ['נקודת יעד', (reveal || d.edge) && d.target?.name], ['נראות לפי K', reveal && d.kind],

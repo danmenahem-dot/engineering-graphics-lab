@@ -1,6 +1,7 @@
 import { cellFaces, solidFromFaces } from '../../core/solid-faces.mjs';
 import { SOURCES, VIEW_CAM, POINT, stage, isoStage, axesStep, cleanIso, question, T } from '../lesson-data.mjs';
 import { headConstruction } from './stepped-head.mjs';
+import { mergeHead } from './stepped-head-groups.mjs';
 
 const unit = 0.4;
 const p = (x, d, z) => [x * unit, d * unit, z * unit];
@@ -130,6 +131,9 @@ export const STEPS = [
     source: 'Π₂ נותן את הטרפז ואת גובה השיפוע. Π₁ נותן את גבולות העומק שלו.',
     next: 'בונים את הבליטה העליונה מעל מפלס הבסיס.', mistake: 'להעתיק את שיפוע דופן הטרפז במד זווית במקום לחבר את פינותיו.',
   }),
-  ...head.steps,
+  ...mergeHead(head.steps),
   cleanIso(),
 ];
+
+// הפעולות הבודדות של בניית הראש (לפני האיחוד לצעדי לימוד), לבדיקות
+export const HEAD_ACTIONS = head.steps;

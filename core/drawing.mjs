@@ -112,7 +112,7 @@ export function drawSheet(solid, steps, state) {
   }
   // קווי בנייה
   const doneSet = free ? new Set(solid.edges.map(e => e.id)) : new Set(c.doneEdges);
-  const headEdges = new Set(steps.flatMap(s => s.detail?.edge ? [s.detail.edge] : []));
+  const headEdges = new Set(steps.flatMap(s => s.detail?.edges ?? (s.detail?.edge ? [s.detail.edge] : [])));
   for (const e of solid.edges) {
     const isDone = doneSet.has(e.id), isNow = c.drawing.includes(e.id) && !free;
     if (!isDone && !isNow) continue;

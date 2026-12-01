@@ -75,3 +75,5 @@ text.captext{font-size:17px;font-weight:700}
 .head-datum{stroke-width:4;stroke:var(--hl);opacity:.76}
 .head-start{fill:var(--ink)}
 .sight-ray{stroke:var(--k);stroke-width:2.5;stroke-dasharray:3 3}
+
+.action-list{margin:4px 0 8px;padding-inline-start:22px;font-size:14px;line-height:1.6}.action-list .along{color:var(--dim);font-size:13px}
