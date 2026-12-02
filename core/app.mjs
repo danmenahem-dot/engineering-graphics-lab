@@ -1,14 +1,23 @@
-// ממשק המעבדה: שלושה מצבים (מודרך, חקירה, תרגול), ניגון, שכבות והדגשה משותפת בין התלת־ממד לשרטוט.
+// מצבי הלימוד והדגשה משותפת בין המודל, ההיטלים ואיזומטריה.
 import * as G from './geometry.mjs';
 import { sheetSVG, ltr, AXIS_COLOR } from './drawing.mjs';
 import { createScene } from './scene3d.mjs';
 import { construction, stepDuration, ease, clamp, TR } from './timeline.mjs';
 import { fields, refHTML } from './teaching.mjs';
 import { getProjectionLines, projectionSVG } from './projection-sheet.mjs';
+import { actionPlan, lawForStep } from './lesson-actions.mjs';
+import { installRuleLab, lawCard, saveStageAnswer, stageRepair } from './rule-lab.mjs';
+import { ruleQuiz, stagePrediction } from '../topics/rule-questions.mjs';
 
 export function startLab(topic, part) {
   const { solid, PART_NAMES } = topic, P = G.projector(solid);
-  const projections = part === 'projections', STEPS = projections ? topic.PROJECTIONS : topic.STEPS;
+  const projections = part === 'projections', overview = projections ? topic.PROJECTIONS : topic.STEPS;
+  const plan = actionPlan(topic, projections), q = new URLSearchParams(location.search);
+  const legacyReference = q.has('step') && (Number.isInteger(Number(q.get('step'))) ||
+    overview.some(s => s.id === q.get('step') && s.detail?.actions));
+  let shortPace = q.get('pace') === 'overview' || q.get('pace') !== 'actions' && legacyReference;
+  let STEPS = shortPace ? overview : plan.steps;
+  const rules = installRuleLab();
   const $ = s => document.querySelector(s);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scene = createScene($('#view3d'), solid), sheet = $('#sheet');
@@ -20,13 +29,15 @@ export function startLab(topic, part) {
   };
   const step = () => STEPS[st.index];
   const free = () => st.mode === 'free';
-  const drillLocked = () => step().detail && st.mode === 'practice' &&
+  const quizMode = () => st.mode === 'practice' || st.mode === 'reason';
+  const activeLaw = () => lawForStep(step(), projections, solid);
+  const drillLocked = () => (step().detail || st.mode === 'reason') && quizMode() &&
     (!st.pr.done || st.t < stepDuration(step()) - 1e-6);
   const picker = $('#stepPicker');
 
   // ---------- ציור ----------
   function frame() {
-    const c = construction(STEPS, st.index, st.t), pr = st.pr, practice = st.mode === 'practice';
+    const c = construction(STEPS, st.index, st.t), pr = st.pr, practice = quizMode();
     const transfer = practice ? step().transfers[pr.j] : null;
     const done = free() || projections ? null : new Set(c.doneEdges.concat(c.q >= 1 ? c.drawing : []));
     const detail = !free() && c.step.detail;
@@ -40,15 +51,19 @@ export function startLab(topic, part) {
       ? [...new Map((revealed ? detail.actions : detail.actions.filter(a => a.transfer).slice(0, pr.j + 1))
           .flatMap((a, i, list) => [a.start, (revealed || i < list.length - 1 || !a.transfer) && a.target]).filter(Boolean).map(q => [q.name, q])).values()]
       : detail
-      ? [detail.start, (revealed || detail.edge) && detail.target, revealed && detail.split].filter(Boolean) : showPoints ? points : [];
+      ? [detail.start, !detail.guideOnly && ((revealed && (!detail.pointOnly || st.t >= 1.8)) || detail.edge) && detail.target,
+          revealed && detail.split].filter(Boolean) : showPoints ? points : [];
     const actionEdges = detail && revealed ? detail.focus ?? (c.q > 0 && detail.edge ? [detail.edge] : []) : [];
-    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() || waiting ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: actionPoints, detail: !!detail, focusEdges: actionEdges });
+    const headPart = !!topic.HEAD_ACTIONS && !projections && detail?.chapter &&
+      topic.HEAD_ACTIONS.some(s => s.id === c.step.id)
+      ? /כיס|נראות/.test(detail.chapter) ? ['cap', 'pocket'] : ['cap'] : null;
+    scene.update({ pose: st.pose, side: st.side, layers: st.layers, highlight: st.highlight, done, now: free() || waiting ? [] : c.drawing, q: c.q, mark, k: topic.hasK && (free() || ['given', 'k2', 'k1', 'system'].includes(step().id)), points: actionPoints, detail: !!detail, focusEdges: actionEdges, focusParts: headPart });
     const viewState = {
       index: st.index, t: st.t, side: st.side, highlight: st.highlight, layers: st.layers, free: free(),
-      points: actionPoints, hasK: topic.hasK, detail, revealed, isoVisibility: topic.isoVisibility,
+      points: actionPoints, hasK: topic.hasK, detail, revealed, isoVisibility: shortPace ? topic.isoVisibility : plan.isoVisibility,
       practice: practice ? { transfer, source: pr.hint >= 2 && !pr.done, target: pr.hint >= 3 && !pr.done, animating: st.playing, hint: pr.hint, done: pr.done } : null,
     };
-    sheet.innerHTML = projections ? projectionSVG(topic, viewState) : sheetSVG(solid, STEPS, viewState);
+    sheet.innerHTML = projections ? projectionSVG(topic, { ...viewState, steps: STEPS }) : sheetSVG(solid, STEPS, viewState);
     $('#scrub').value = Math.round(st.t / stepDuration(step()) * 1000);
   }
   let raf = 0, last = 0;
@@ -57,7 +72,7 @@ export function startLab(topic, part) {
     if (st.playing) {
       const end = st.pr.target ?? stepDuration(step());
       st.t = Math.min(end, st.t + dt * st.speed);
-      if (st.t >= end - 1e-6) { st.playing = false; st.pr.target = null; updatePlay(); if (st.mode === 'practice') renderPanel(); }
+      if (st.t >= end - 1e-6) { st.playing = false; st.pr.target = null; updatePlay(); if (quizMode()) renderPanel(); }
     }
     if (st.poseT < 1) {
       st.poseT = Math.min(1, st.poseT + dt / 1.1); const k = ease(st.poseT), a = st.poseFrom, b = st.poseTo;
@@ -73,7 +88,7 @@ export function startLab(topic, part) {
     st.poseFrom = { zoom: 1, ...st.pose }; st.poseTo = { zoom: 1, ...to }; st.poseT = 0; redraw();
   }
   function play(on) {
-    if (on && st.mode === 'practice' && !st.pr.done) return;
+    if (on && quizMode() && !st.pr.done) return;
     if (on && st.t >= stepDuration(step()) - 1e-6) st.t = 0;
     st.playing = on; updatePlay(); redraw();
   }
@@ -81,7 +96,7 @@ export function startLab(topic, part) {
     const b = $('#play');
     b.textContent = st.playing ? '❚❚ עצור' : '▶ הפעל';
     b.setAttribute('aria-pressed', st.playing);
-    b.disabled = free() || (st.mode === 'practice' && !st.pr.done);
+    b.disabled = free() || (quizMode() && !st.pr.done);
     $('#next').disabled = st.index === STEPS.length - 1 || !!drillLocked();
     $('#scrub').disabled = !!drillLocked();
     picker.disabled = !!drillLocked();
@@ -100,9 +115,28 @@ export function startLab(topic, part) {
     renderPanel(); updatePlay();
   }
   function setMode(m) {
+    if (m === 'reason' && shortPace || m === 'practice' && shortPace && q.get('pace') !== 'overview') {
+      setPace(false, false);
+    }
     st.mode = m; st.side = 'left'; document.body.dataset.mode = m;
+    $('#pace').disabled = m === 'reason' || m === 'practice';
     for (const b of document.querySelectorAll('[data-mode-btn]')) b.setAttribute('aria-pressed', b.dataset.modeBtn === m);
     goStep(st.index); if (m === 'free') { st.playing = false; moveCamera({ az: -35, el: 28 }); }
+  }
+
+  function setPace(brief, revisit = true) {
+    shortPace = brief;
+    const prev = step();
+    STEPS = shortPace ? overview : plan.steps;
+    const match = shortPace ? prev.parent || prev.id : prev.id;
+    let index = STEPS.findIndex(s => s.id === match);
+    if (index < 0) index = STEPS.findIndex(s => s.parent === match);
+    if (index < 0) index = 0;
+    st.index = index;
+    $('#pace').value = brief ? 'overview' : 'actions';
+    document.body.dataset.pace = $('#pace').value;
+    buildPicker();
+    if (revisit) goStep(index);
   }
 
   // ---------- לוח הצד ----------
@@ -128,7 +162,7 @@ export function startLab(topic, part) {
     for (const [i, d] of [...$('#dots').children].entries()) { d.className = i < st.index ? 'done' : i === st.index ? 'now' : ''; d.setAttribute('aria-current', i === st.index ? 'step' : 'false'); }
     $('#prev').disabled = st.index === 0;
     picker.value = st.index;
-    if (st.mode === 'guided') el.innerHTML = route(s, true) + fields(s) + refHTML(s.ref);
+    if (st.mode === 'guided') el.innerHTML = route(s, true) + lawCard(activeLaw()) + fields(s) + refHTML(s.ref);
     else if (free()) {
       const sys = G.axisSystem(solid, st.side);
       el.innerHTML = `<fieldset class="seg"><legend>מאיפה מסתכלים (K)</legend>
@@ -144,7 +178,8 @@ export function startLab(topic, part) {
   const validViews = t => ['front', 'top'].filter(v => Math.abs(G.dist(P[v](t.from[0]), P[v](t.from[1])) - G.dist(...t.from)) < 1e-6);
   function question() {
     const s = step(), pr = st.pr;
-    if (!s.transfers.length) return s.quiz ? { q: s.quiz.q, options: s.quiz.options.map(([t, ok, fb]) => ({ t, ok, fb })) } : null;
+    if (st.mode === 'reason') return stagePrediction(s, activeLaw(), solid);
+    if (!s.transfers.length) return s.quiz ? { q: s.quiz.q, options: s.quiz.options.map(([t, ok, fb]) => ({ t, ok, fb })) } : ruleQuiz(activeLaw());
     const t = s.transfers[pr.j], ax = G.signedAxis(solid, 'left', ...t.to);
     if (pr.stage === 'view') { const v = validViews(t); return { q: `${t.label}: מאיזה מבט לוקחים את המרחק?`, options: [['front', 'Π₂ (חזית)'], ['top', 'Π₁ (על)']].map(([id, name]) => ({ t: name, ok: v.includes(id), fb: v.includes(id) ? (v.length > 1 ? 'נכון. את המידה הזו אפשר לקרוא בשני המבטים.' : 'נכון.') : (ax[1] === 'y' ? 'ב־Π₂ אין עומק: הוא מתקצר לנקודה.' : 'ב־Π₁ אין גובה: הוא מתקצר לנקודה.') })) }; }
     const signs = s.detail ? ['−x', '+x', '−y', '+y', '+z', '−z'] : ['−x', '+x', '−y', '+y', '+z'];
@@ -152,7 +187,7 @@ export function startLab(topic, part) {
   }
   function advancePractice(revealed) {
     const s = step(), pr = st.pr;
-    if (!s.transfers.length) { pr.done = true; st.t = 0; st.playing = true; pr.feedback += revealed ? ' (נחשף)' : ''; }
+    if (!s.transfers.length || st.mode === 'reason') { pr.done = true; st.t = 0; st.playing = true; pr.feedback += revealed ? ' (נחשף)' : ''; }
     else {
       const end = (pr.j + 1) * TR; st.t = pr.j * TR; st.playing = true;
       if (pr.j < s.transfers.length - 1) { pr.target = end; pr.j++; pr.stage = 'view'; pr.hint = 0; pr.removed = null; }
@@ -165,16 +200,26 @@ export function startLab(topic, part) {
     const s = step(), pr = st.pr, q = question();
     if (!q) { pr.done = true; el.innerHTML = `<p>${s.what}</p><p>בשלב הזה אין שאלה. עבור לשלב הבא.</p>` + refHTML(s.ref); updatePlay(); return; }
     const busy = st.playing && !pr.done;
-    el.innerHTML = route(s, pr.done) + (pr.done ? `<p class="fb ok">${pr.feedback || 'השלב הושלם.'}</p><h3>כך זה נעשה</h3>${fields(s)}${refHTML(s.ref)}` :
+    const reason = st.mode === 'reason', law = activeLaw(), repair = reason && pr.ok === false && !pr.repaired;
+    const practiceHint = reason ? '' : `<button id="hintBtn" ${busy ? 'disabled' : ''}>${['רמז 1: שאלת כיוון', 'רמז 2: הסימן בשרטוט', 'רמז 3: הצעד על נקודה אחת', 'רמז 4: הדגמה', 'הודגם'][pr.hint]}</button>
+       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : projections && s.projection.points.length ? 'קווי העזר הראשונים מסומנים ואפשרות שגויה אחת הוסרה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`;
+    el.innerHTML = route(s, pr.done) + (pr.done ? `<p class="fb ok">${pr.feedback || 'השלב הושלם.'}</p><h3>כך זה נעשה</h3>${fields(s)}${refHTML(s.ref)}${lawCard(law)}` :
       `<p class="task">${s.title}${s.transfers.length ? ` · מידה ${pr.j + 1} מתוך ${s.transfers.length}` : ''}</p><p class="q" id="q">${q.q}</p>
-       <div class="opts" role="group" aria-labelledby="q">${q.options.map((o, i) => `<button data-opt="${i}" ${busy || pr.removed === i ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>
+       <div class="opts" role="group" aria-labelledby="q">${q.options.map((o, i) => `<button data-opt="${i}" ${busy || repair || pr.removed === i ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>
        <p class="fb ${pr.ok === false ? 'no' : 'ok'}" role="status">${pr.feedback}</p>
-       <button id="hintBtn" ${busy ? 'disabled' : ''}>${['רמז 1: שאלת כיוון', 'רמז 2: הסימן בשרטוט', 'רמז 3: הצעד על נקודה אחת', 'רמז 4: הדגמה', 'הודגם'][pr.hint]}</button>
-       <ol class="hints">${[s.hints?.[0], s.hints?.[1] && s.hints[1] + (s.transfers.length ? ' (קטע המקור מודגש בצהוב)' : ''), s.transfers.length ? 'העיגול המקווקו באיזומטריה מסמן את נקודת ההתחלה.' : projections && s.projection.points.length ? 'קווי העזר הראשונים מסומנים ואפשרות שגויה אחת הוסרה.' : 'אפשרות שגויה אחת הוסרה.'].slice(0, pr.hint).map(h => `<li>${h}</li>`).join('')}</ol>`);
+       ${practiceHint}${repair ? stageRepair(law) : ''}`);
     for (const b of el.querySelectorAll('[data-opt]')) b.onclick = () => {
       const o = q.options[+b.dataset.opt]; pr.ok = o.ok; pr.feedback = o.fb;
-      if (o.ok) { if (s.transfers.length && pr.stage === 'view') { pr.stage = 'axis'; pr.removed = null; } else advancePractice(false); }
-      renderPanel(); redraw(); document.querySelector('#panelBody [data-opt]:not([disabled]), #next')?.focus();
+      if (reason) { saveStageAnswer(law, o.ok); if (!o.ok) pr.repaired = false; }
+      if (o.ok) { if (!reason && s.transfers.length && pr.stage === 'view') { pr.stage = 'axis'; pr.removed = null; } else advancePractice(false); }
+      renderPanel(); redraw(); (el.querySelector('[data-parallel], [data-opt]:not([disabled])') ?? $('#next'))?.focus();
+    };
+    for (const b of el.querySelectorAll('[data-parallel]')) b.onclick = () => {
+      const option = ruleQuiz(law, true).options[+b.dataset.parallel];
+      if (option.ok) { pr.repaired = true; pr.feedback = 'הצלחת בדוגמה הנפרדת. עכשיו חזור לשאלה המקורית.'; }
+      else pr.feedback = 'נסה שוב בדוגמה הנפרדת. ' + law.recognize;
+      renderPanel(); redraw();
+      el.querySelector(option.ok ? '[data-opt]' : '[data-parallel]')?.focus();
     };
     const hb = el.querySelector('#hintBtn');
     if (hb) hb.onclick = () => {
@@ -202,17 +247,34 @@ export function startLab(topic, part) {
           const visible = segments.some(segment => segment.vis);
           const hidden = segments.some(segment => !segment.vis);
           const reason = !segments.length ? 'מתקצר לנקודה' : visible && hidden ? 'פאה מסתירה חלק מהקצה' : visible
-            ? 'הקצה פונה לקו הראייה' : 'פאה נמצאת לפני הקצה';
+            ? 'הקרן מגיעה לקצה' : 'פאה נמצאת לפני הקצה';
           return `${name} — ${reason}`;
         });
         box.textContent = `קצה ב${PART_NAMES[e.part]}. ${statuses.join(' · ')}.`;
+      }
+      const trueViews = [['Π₁', i.top], ['Π₂', i.front], ['Π₃', i.side]]
+        .filter(([, x]) => Math.abs(x - i.trueLength) < 1e-6).map(([view]) => view);
+      box.textContent += trueViews.length ? ` אורך אמיתי ב־${trueViews.join(' ו־')}: הרכיב המאונך לכל לוח כזה קבוע.` :
+        ' האורך האמיתי דורש בנייה מרכיבים או מבט עזר המקביל לקצה, אם מבקשים לקרוא אותו בהיטל.';
+      const selected = solid.edges.find(edge => edge.id === st.pinned);
+      if (selected) {
+        const b = document.createElement('button');
+        b.textContent = 'ניסוי על קצה זה'; b.type = 'button'; b.className = 'edge-experiment';
+        b.onclick = () => {
+          let diff = G.sub(selected.b, selected.a);
+          if (diff[1] < 0) diff = G.mul(diff, -1);
+          const factor = 47 / Math.max(...diff.map(Math.abs));
+          rules.open('parallel', { edge: { delta: G.mul(diff, factor) },
+            caption: `קצה ${selected.id} · עותק יחסי של כיוון הקצה. הזזת B משנה עומק בלבד. התרשים יראה אם ומתי החזית שומרת את האורך האמיתי.` });
+        };
+        box.append(' ', b);
       }
     }
     redraw();
   }
   sheet.addEventListener('pointermove', e => setHighlight(e.target.dataset?.edge || st.pinned));
   sheet.addEventListener('pointerleave', () => setHighlight(st.pinned));
-  sheet.addEventListener('click', e => { st.pinned = e.target.dataset?.edge || null; setHighlight(st.pinned); });
+  sheet.addEventListener('click', e => { st.pinned = e.target.dataset?.edge || null; st.highlight = null; setHighlight(st.pinned); if (!st.pinned) $('#edgeInfo').textContent = ''; });
   const v3 = $('#view3d'); let drag = null, moved = 0;
   v3.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = [e.clientX, e.clientY]; moved = 0; v3.setPointerCapture(e.pointerId); });
   v3.addEventListener('pointermove', e => {
@@ -221,7 +283,10 @@ export function startLab(topic, part) {
     const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; moved += Math.abs(dx) + Math.abs(dy); drag = [e.clientX, e.clientY];
     st.poseT = 1; st.userPose = true; st.pose = { ...st.pose, az: st.pose.az - dx * 0.4, el: clamp(st.pose.el + dy * 0.4, -89, 89) }; redraw();
   });
-  v3.addEventListener('pointerup', () => { if (drag && moved < 4) st.pinned = st.highlight; drag = null; });
+  v3.addEventListener('pointerup', () => {
+    if (drag && moved < 4) { st.pinned = st.highlight; st.highlight = null; setHighlight(st.pinned); }
+    drag = null;
+  });
   v3.addEventListener('pointercancel', () => (drag = null));
   v3.addEventListener('wheel', e => { e.preventDefault(); st.poseT = 1; st.pose = { ...st.pose, zoom: clamp((st.pose.zoom || 1) * (e.deltaY > 0 ? 0.92 : 1.08), 0.6, 2.4) }; redraw(); }, { passive: false });
   v3.addEventListener('keydown', e => {
@@ -234,21 +299,30 @@ export function startLab(topic, part) {
   for (const b of document.querySelectorAll('[data-zoom]')) b.onclick = () => { st.poseT = 1; st.pose = { ...st.pose, zoom: clamp((st.pose.zoom || 1) * +b.dataset.zoom, 0.6, 2.4) }; redraw(); };
   const sel = $('#edgeSelect');
   for (const e of solid.edges) { const i = G.edgeInfo(solid, e), o = document.createElement('option'); o.value = e.id; o.textContent = `${e.id} · ${PART_NAMES[e.part]} · ${i.axis ? 'מקביל ל־' + i.axis : 'נטוי'}`; sel.append(o); }
-  sel.onchange = () => { st.pinned = sel.value || null; setHighlight(st.pinned); };
-  if (STEPS.some(s => s.detail)) {
-    $('#stepPickerLabel').hidden = false;
+  sel.onchange = () => { st.pinned = sel.value || null; st.highlight = null; setHighlight(st.pinned); if (!st.pinned) $('#edgeInfo').textContent = ''; };
+  function buildPicker() {
+    picker.replaceChildren(); $('#dots').replaceChildren();
+    const detailed = STEPS.some(s => s.detail);
+    $('#stepPickerLabel').hidden = !detailed;
     let group;
     for (const [i, s] of STEPS.entries()) {
+      if (!detailed) {
+        const b = document.createElement('button');
+        b.title = s.title; b.setAttribute('aria-label', `שלב ${i + 1}: ${s.title}`);
+        b.onclick = () => { if (!drillLocked()) goStep(i); }; $('#dots').append(b);
+        continue;
+      }
       const chapter = s.detail?.chapter ?? (s.id === 'check' ? 'שרטוט סופי' : 'גוף תחתון וצירים');
       if (group?.label !== chapter) { group = document.createElement('optgroup'); group.label = chapter; picker.append(group); }
       group.append(new Option(`${i + 1} · ${s.title}`, i));
     }
-    picker.onchange = () => { if (!drillLocked()) goStep(+picker.value); };
-  } else for (const [i, s] of STEPS.entries()) {
-    const b = document.createElement('button');
-    b.title = s.title; b.setAttribute('aria-label', `שלב ${i + 1}: ${s.title}`);
-    b.onclick = () => goStep(i); $('#dots').append(b);
   }
+  picker.onchange = () => { if (!drillLocked()) goStep(+picker.value); };
+  $('#pace').onchange = e => setPace(e.target.value === 'overview');
+  $('#panelBody').addEventListener('click', e => {
+    const id = e.target.closest('[data-open-law]')?.dataset.openLaw;
+    if (id) rules.open(id);
+  });
   $('#prev').onclick = () => goStep(st.index - 1);
   $('#next').onclick = () => { if (!drillLocked()) goStep(st.index + 1); };
   $('#play').onclick = () => play(!st.playing);
@@ -261,17 +335,20 @@ export function startLab(topic, part) {
   fsBtn.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { fsBtn.textContent = 'מסך מלא אינו זמין כאן'; });
   document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'צא ממסך מלא' : 'מסך מלא'; });
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input,select,details') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('#ruleLab').open || e.target.closest('input,select,details') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowLeft' && !free() && !drillLocked()) goStep(st.index + 1);
     else if (e.key === 'ArrowRight' && !free()) goStep(st.index - 1);
     else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); if (!free()) play(!st.playing); }
     else if (e.code === 'KeyF') fsBtn.click();
   });
   new ResizeObserver(redraw).observe(v3);
-  window.__lab = { state: () => JSON.parse(JSON.stringify(st)), steps: STEPS.map(s => ({ id: s.id, n: s.transfers.length })), goStep, setMode, duration: () => stepDuration(step()), finish: () => { st.t = st.pr.target ?? stepDuration(step()); st.pr.target = null; st.playing = false; st.poseT = 1; st.pose = { zoom: 1, ...(st.poseTo || st.pose) }; renderPanel(); updatePlay(); frame(); }, answer: () => question()?.options.findIndex(o => o.ok) };
-  const q = new URLSearchParams(location.search);
-  if (['guided', 'free', 'practice'].includes(q.get('mode'))) st.mode = q.get('mode');
-  const namedStep = STEPS.findIndex(s => s.id === q.get('step'));
+  window.__lab = { state: () => JSON.parse(JSON.stringify(st)), get steps() { return STEPS.map(s => ({ id: s.id, n: s.transfers.length })); },
+    goStep, setMode, duration: () => stepDuration(step()), finish: () => { st.t = st.pr.target ?? stepDuration(step()); st.pr.target = null; st.playing = false; st.poseT = 1; st.pose = { zoom: 1, ...(st.poseTo || st.pose) }; renderPanel(); updatePlay(); frame(); }, answer: () => question()?.options.findIndex(o => o.ok) };
+  if (['guided', 'free', 'practice', 'reason'].includes(q.get('mode'))) st.mode = q.get('mode');
+  setPace(shortPace, false);
+  const exactStep = STEPS.findIndex(s => s.id === q.get('step'));
+  const namedStep = exactStep >= 0 ? exactStep : STEPS.findIndex(s => s.parent === q.get('step'));
   st.index = namedStep >= 0 ? namedStep : clamp((Number.parseInt(q.get('step'), 10) || 1) - 1, 0, STEPS.length - 1);
   setMode(st.mode);
+  if (q.has('law')) rules.open(q.get('law'));
 }

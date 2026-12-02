@@ -6,6 +6,7 @@
 <title>מעבדת גרפיקה הנדסית · איזומטריה לפי K</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="core/theme.css">
+<link rel="stylesheet" href="core/rule-lab.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","bracket-model":"./vendor/bracket/geometry.mjs"}}</script>
 <style>
 body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,410px);grid-template-areas:"top top" "stage panel" "bar panel";gap:10px;padding:10px;height:100dvh;overflow:hidden}
@@ -91,7 +92,9 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
     <button data-mode-btn="guided">לימוד מודרך</button>
     <button data-mode-btn="free">חקירה חופשית</button>
     <button data-mode-btn="practice">תרגול עצמאי</button>
+    <button data-mode-btn="reason">הבנת החוקיות</button>
   </div>
+  <button id="openRules">חוקים וניסויים</button>
   <button id="full">מסך מלא</button>
 </header>
 <main id="stage">
@@ -105,6 +108,7 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
 <div id="bar" role="group" aria-label="ניגון">
   <div id="dots"></div>
   <label id="stepPickerLabel" hidden>פעולת שרטוט <select id="stepPicker"></select></label>
+  <label id="paceLabel">פירוט <select id="pace"><option value="actions">פעולה־פעולה</option><option value="overview">סקירה</option></select></label>
   <button id="prev">הקודם</button><button id="play">▶ הפעל</button><button id="next">הבא</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="מיקום בתוך השלב">
   <div class="speed" role="group" aria-label="מהירות"><button data-speed="0.5" aria-pressed="false">0.5×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button></div>
@@ -139,6 +143,7 @@ const linkTo = (id, section) => {
   const query = new URLSearchParams({ exercise: id, part: section });
   const mode = document.body.dataset.mode ?? params.get('mode');
   if (mode && mode !== 'guided') query.set('mode', mode);
+  if (document.body.dataset.pace === 'overview' && mode !== 'reason') query.set('pace', 'overview');
   return '?' + query;
 };
 document.body.dataset.part = part;
@@ -151,7 +156,7 @@ for (const [id, section] of [['toProjections', 'projections'], ['toIso', 'iso']]
   if (part === section) link.setAttribute('aria-current', 'page');
   const refreshLink = () => { link.href = linkTo(exercise.id, section); };
   refreshLink();
-  new MutationObserver(refreshLink).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  new MutationObserver(refreshLink).observe(document.body, { attributes: true, attributeFilter: ['data-mode', 'data-pace'] });
 }
 startLab(await exercise.load(), part);
 </script>

@@ -86,8 +86,10 @@ export function createScene(host, solid) {
     camera.left = -hw; camera.right = hw; camera.top = hh; camera.bottom = -hh; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     for (const f of faces) {
       f.m.visible = lay.faces && lay.alpha > 0.01;
+      const focus = state.focusParts?.includes(f.face.part);
       f.m.material.color.set(lay.parts ? partColor(f.face.part) : colors.base).multiplyScalar(f.shade);
-      f.m.material.opacity = lay.alpha * (state.detail ? 0.28 : 1); f.m.material.depthWrite = true;
+      f.m.material.opacity = lay.alpha * (state.focusParts ? focus ? .78 : .09 : state.detail ? .28 : 1);
+      f.m.material.depthWrite = !state.focusParts || focus;
     }
     for (const [id, o] of edges) {
       const done = !state.done || state.done.has(id), now = state.now?.includes(id), hl = state.highlight === id;

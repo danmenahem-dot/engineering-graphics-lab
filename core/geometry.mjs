@@ -104,5 +104,5 @@ export function edgeInfo(solid, edge, side = 'left') {
   const moving = d.map((n, i) => [Math.abs(n) > 1e-6, i]).filter(x => x[0]).map(x => x[1]);
   const axis = moving.length === 1 ? ['x', 'y', 'z'][moving[0]] : null;
   const len = f => dist(f(edge.a), f(edge.b));
-  return { axis, trueLength: dist(edge.a, edge.b), front: len(P.front), top: len(P.top), iso: len(P.iso(side)) };
+  return { axis, trueLength: dist(edge.a, edge.b), front: len(P.front), top: len(P.top), side: len(P.side), iso: len(P.iso(side)) };
 }

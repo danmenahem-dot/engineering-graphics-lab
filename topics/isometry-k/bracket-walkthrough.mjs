@@ -67,7 +67,7 @@ export function projectionStrokes(solid, view, edgeOrder) {
 const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 
 // The boundary of an occluding face determines the precise station where a line changes style.
-function edgeRuns(solid, e, project, eye) {
+export function edgeRuns(solid, e, project, eye) {
   const a = project(e.a), d = sub2(project(e.b), a), d2 = d[0] ** 2 + d[1] ** 2;
   if (d2 < EPS) return [];
   const cuts = [0, 1];
