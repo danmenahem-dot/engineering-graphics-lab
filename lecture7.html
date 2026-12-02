@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>הרצאה 7 · השלמת היטלים וחתכים</title>
+<link rel="stylesheet" href="core/theme.css">
+<link rel="stylesheet" href="core/rule-lab.css">
+<link rel="stylesheet" href="core/lecture7.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body class="l7-page">
+<header class="l7-header">
+  <a id="l7Back" href="./">‹ תרגילי המעבדה</a>
+  <h1>הרצאה 7 <span>השלמת היטלים וחתכים</span></h1>
+  <button id="openRules">חוקים וניסויים</button>
+  <button id="l7Method">שיטת עבודה במחברת</button>
+</header>
+<div class="l7-toolbar">
+  <label>שקופית ותרגיל <select id="l7Exercise"></select></label>
+  <nav aria-label="חלק בתרגיל"><button data-l7-part="projection">שרטוט וניתוח</button><button data-l7-part="iso">איזומטריה</button></nav>
+  <nav aria-label="מצב עבודה"><button data-l7-mode="guided">לימוד מודרך</button><button data-l7-mode="practice">תרגול עצמאי</button><button data-l7-mode="reason">הבנת החוקיות</button><button data-l7-mode="free">חקירה חופשית</button></nav>
+</div>
+<main class="l7-main">
+  <div class="l7-visuals">
+    <div class="l7-upper">
+      <figure class="l7-source">
+        <figcaption><strong>הנתון מההרצאה</strong><span id="l7SourceCaption"></span></figcaption>
+        <a id="l7SourceLink" target="_blank" rel="noopener" aria-label="פתח את השרטוט המקורי בגודל מלא"><img id="l7SourceImg" alt=""></a>
+      </figure>
+      <section class="l7-model-panel" aria-label="מודל תלת־ממדי">
+        <div class="l7-viewbar"><button data-l7-camera="space">מרחב</button><button data-l7-camera="front">Π₂</button><button data-l7-camera="top">Π₁</button><button data-l7-camera="side">Π₃</button><button data-l7-camera="k">לפי K</button><button id="l7Zoom" aria-label="הגדלה או חזרה לקנה מידה רגיל">זום</button></div>
+        <div id="l7Model" class="view3d" tabindex="0" aria-label="מודל תלת־ממדי. גרירה או מקשי חצים לסיבוב"></div>
+        <div id="l7ModelUnavailable" hidden>אפשר להמשיך בשרטוט ובהמחשת פריסת הלוחות.</div>
+        <p id="l7Selection" aria-live="polite">לחץ על קצה או פאה במודל, או על קו או נקודה בשרטוט.</p>
+      </section>
+    </div>
+    <section class="l7-drawing" aria-label="השרטוט הנבנה">
+      <div class="l7-drawing-bar">
+        <h2 id="l7DrawingTitle">שרטוט פרוס</h2>
+        <div class="legend"><span><i style="background:var(--cx)"></i>x רוחב</span><span><i style="background:var(--cy)"></i>y עומק</span><span><i style="background:var(--cz)"></i>z גובה</span><span><i style="background:var(--hl)"></i>נבנה עכשיו</span></div>
+      </div>
+      <div id="l7Sheet"></div>
+    </section>
+    <section class="l7-fold" id="l7FoldPanel" hidden>
+      <div class="l7-viewbar"><label>פריסת לוחות <input id="l7Fold" type="range" min="0" max="90" value="0"></label><output id="l7FoldAngle">0°</output><button id="l7Unfold">הנפש פריסה</button><button id="l7FoldCamera">מבט ניצב לדף</button></div>
+      <div class="rule-views" id="l7FoldDiagram"></div>
+    </section>
+  </div>
+  <aside class="l7-panel" aria-label="ניתוח ותרגול">
+    <details class="l7-given" id="l7GivenPanel" open>
+      <summary>מה נתון ומה מחפשים?</summary>
+      <p id="l7Given"></p><p id="l7Clue"></p><p class="ref" id="l7Note"></p>
+    </details>
+    <div class="l7-stepnav">
+      <button id="l7Prev">הקודם</button><label>פעולה <select id="l7Step"></select></label><button id="l7Next">הבא</button>
+      <span id="l7StepCount"></span>
+    </div>
+    <div id="l7Content" aria-live="polite"></div>
+    <details class="l7-layers"><summary>מודל, פריסה וחתך</summary>
+      <div class="l7-checks">
+        <label><input type="checkbox" data-l7-layer="faces" checked>פאות</label>
+        <label><input type="checkbox" data-l7-layer="hidden" checked>קווים נסתרים</label>
+        <label><input type="checkbox" data-l7-layer="guides" checked>קווי עזר</label>
+        <label id="l7PlaneToggle"><input type="checkbox" data-l7-layer="planes">לוחות הטלה ופריסה</label>
+        <label id="l7AnchorToggle"><input type="checkbox" data-l7-layer="labels" checked>סימון נקודות</label>
+        <label>שקיפות פאות <input id="l7Opacity" type="range" min="0" max="100" value="82"></label>
+      </div>
+      <div class="l7-viewbar">
+        <button id="l7Section" aria-pressed="false">חתך זמני</button>
+        <button id="l7AlternateCut" hidden></button>
+        <button id="l7ClipFlip" hidden>צד שני של המישור</button>
+      </div>
+      <label id="l7SliceLabel" hidden>מיקום מישור החיתוך <input id="l7Slice" type="range" min="1" max="99" value="51"></label>
+      <div id="l7Alternatives" hidden>
+        <p id="l7AlternativeText"></p>
+        <button id="l7Compare" aria-pressed="false">השווה לשחזור חלופי</button>
+      </div>
+    </details>
+  </aside>
+</main>
+<dialog id="l7MethodDialog" class="rule-lab" aria-labelledby="l7MethodTitle">
+  <div class="rule-header"><h2 id="l7MethodTitle">משרטוט חסר לשרטוט במחברת</h2><button id="l7CloseMethod">סגור</button></div>
+  <ol id="l7MethodList"></ol>
+</dialog>
+<script type="module" src="core/lecture7-app.mjs"></script>
+</body>
+</html>

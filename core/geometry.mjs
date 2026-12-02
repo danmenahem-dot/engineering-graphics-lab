@@ -81,6 +81,19 @@ export function isHidden(solid, p, eye) {
   }
   return false;
 }
+// The first face an observer sees along the orthographic ray toward p.
+export function firstBlocker(solid, p, eye) {
+  let first = null;
+  for (const [index, face] of solid.faces.entries()) {
+    const den = dot(face.n, eye);
+    if (Math.abs(den) < 1e-9) continue;
+    const distance = dot(face.n, sub(face.v[0], p)) / den;
+    if (distance <= 1e-3 || distance <= (first?.distance ?? 0)) continue;
+    const point = add(p, mul(eye, distance));
+    if (inside(face, point, solid.coverFaceSeams)) first = { index, point, distance };
+  }
+  return first;
+}
 // חלוקת קצה לקטעים גלויים/נסתרים עבור כיוון צופה
 export function runs(solid, edge, eye, n = 48) {
   const out = []; let cur = null;

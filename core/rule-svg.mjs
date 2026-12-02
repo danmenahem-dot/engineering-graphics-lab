@@ -28,7 +28,7 @@ function miterSvg({ depth, angle, out, z, x }) {
     label([f[0] + 20, f[1] + 15], angle + '°') + label([36, 146], 'Π₁') + label([36, 18], 'Π₂') + label([199, 18], 'Π₃'));
 }
 
-function shapeSvg(data, view, pose, rule) {
+export function shapeSvg(data, view, pose, rule) {
   const show = item => !item.views || item.views.includes(view);
   const project = view === 'space' ? camera(pose) : VIEWS[view];
   const scene = [...data.faces.flatMap(f => f.v), ...data.lines.flatMap(l => [l.a, l.b]), ...data.points.map(p => p.p)];
