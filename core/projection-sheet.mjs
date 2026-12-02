@@ -68,14 +68,32 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
   const { solid, PROJECTIONS, givenViews = ['front', 'top'] } = topic;
   const L = projectionLayout(solid), views = getProjectionLines(solid), step = PROJECTIONS[index];
   const current = step.projection, finished = free || (step.id === 'finish' && t >= 3);
+  const detailed = !!current.measure || !!current.line;
+  const started = !practice || practice.done || practice.animating;
   const show = { front: new Set(), top: new Set(), side: new Set() };
+  const built = { front: [], top: [], side: [] };
   const prior = free ? PROJECTIONS : PROJECTIONS.slice(0, index);
   for (const { projection } of prior) for (const view of projection.show) {
     for (const part of projection.parts) show[view].add(part);
   }
+  for (const { projection: { line } } of prior) if (line) built[line.view].push(line);
   const progress = free ? 1 : ease((t - 1.8) / 1.7);
   const drawEdges = (view, hit) => {
     const out = [];
+    const active = started && current.line?.view === view ? current.line : null;
+    if (built[view].length || detailed) {
+      for (const r of built[view]) {
+        if (r.vis || layers.hidden) out.push(stroke(L[view](r.a), L[view](r.b),
+          hit ? 'hit' : r.vis ? 'given' : 'given hid', `data-edge="${r.id}"`));
+      }
+      if (active && progress > 0 && (active.vis || layers.hidden)) {
+        const attrs = `data-edge="${active.id}"`;
+        if (!hit) out.push(stroke(L[view](active.a), L[view](lerp(active.a, active.b, progress)),
+          active.vis ? 'given hl projection-active' : 'head-hidden active', `${attrs} data-projection-action="${view}"`));
+        else if (progress >= 1) out.push(stroke(L[view](active.a), L[view](active.b), 'hit', attrs));
+      }
+      return out.join('');
+    }
     for (const r of views[view]) {
       if (!r.vis && !layers.hidden) continue;
       const final = givenViews.includes(view) || show[view].has(r.part) || finished;
@@ -97,8 +115,9 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
     const [x, y] = iso(p);
     return [786 + x * 1.23, 631 - y * 1.23];
   };
-  svg += label([788, 417], 'אותו גוף · איזומטריה', 'title');
-  for (const r of views.iso) svg += stroke(isoPoint(r.a), isoPoint(r.b), 'given mini-edge');
+  svg += label([788, 417], topic.givenViews?.length === 0 ? 'איזומטריה נתונה' : 'אותו גוף · איזומטריה', 'title');
+  const isoEdges = topic.isoVisibility ? Object.values(topic.isoVisibility).flat().filter(r => r.vis) : views.iso;
+  for (const r of isoEdges) svg += stroke(isoPoint(r.a), isoPoint(r.b), 'given mini-edge');
   if (topic.hasK && layers.labels && !finished && !current.points.some(p => p.name === 'A')) {
     const origin = [0, 0, 0];
     for (const view of ['front', 'top', 'side', 'iso']) {
@@ -118,12 +137,11 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
     }
   }
 
-  const started = !practice || practice.done || practice.animating;
   const guideProgress = started ? clamp(t / 1.8) : practice.hint >= 3 ? 0.67 : practice.hint >= 2 ? 0.33 : 0;
   // Optional full construction draws the remaining stations in a quieter weight.
   const path = current.path ?? 'side';
   const target = path === 'view' ? 'side' : path;
-  if (layers.guides && !finished && guideProgress > 0) {
+  if (layers.guides && !finished && guideProgress > 0 && !current.line) {
     if (layers.allGuides && started) {
       const parts = new Set(current.parts);
       const points = new Map();
@@ -135,19 +153,39 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
       }
     }
     for (const { name, p } of current.points) {
-      const segments = transferGuides(L, p, path);
+      const all = transferGuides(L, p, path);
+      const segments = current.measure ? all.filter(([axis]) => axis === current.measure.axis) : all;
+      if (current.measure?.complete) for (const [axis, a, b] of all.filter(([axis]) => axis !== current.measure.axis)) {
+        svg += stroke(a, b, `fold-guide fold-${axis} bracket-prior-guide`);
+      }
       for (const [i, [axis, a, b]] of segments.entries()) {
         const amount = clamp(guideProgress * segments.length - i);
-        if (amount > 0) svg += stroke(a, lerp(a, b, amount), `fold-guide fold-${axis}`);
+        if (amount > 0) svg += stroke(a, lerp(a, b, amount), `fold-guide fold-${axis}`,
+          current.measure ? `data-projection-guide="${axis}"` : '');
       }
       if (layers.labels && guideProgress >= 0.66 && (path === 'side' || path === 'top')) svg += marker(L.miter(p), 'miter-point');
     }
+    const measure = current.measure;
+    if (measure && (target === 'side' || target === 'front' && measure.axis === 'x')) {
+      const { p } = current.points[0];
+      const [u, d, z] = p, foot = [u, d, 0];
+      const datum = measure.axis === 'z' ? foot : [0, 0, 0];
+      const end = measure.axis === 'z' ? [u, d, z] : measure.axis === 'y' ? [0, d, 0] : [u, 0, 0];
+      svg += stroke(isoPoint(datum), isoPoint(end), `fold-guide fold-${measure.axis} bracket-source`);
+      if (measure.axis !== 'z') {
+        svg += stroke(isoPoint(end), isoPoint(foot), 'fold-guide bracket-prior-guide');
+        svg += stroke(isoPoint(foot), isoPoint(p), 'fold-guide bracket-prior-guide');
+      }
+      if (target === 'side' && measure.axis === 'y') {
+        svg += stroke([L.side([0, 0, 0])[0], ORIGIN[1]], [L.side(p)[0], ORIGIN[1]], 'fold-guide fold-y');
+      }
+    }
   }
 
-  if (layers.labels && !finished && (started || practice.hint >= 2)) {
+  if (layers.labels && !finished && (started || current.line || current.measure || practice.hint >= 2)) {
     for (const view of ['front', 'top', 'side', 'iso']) {
-      if (view === target && guideProgress < 1) continue;
-      if (topic.givenViews?.length === 0 && view !== 'iso' && view !== target && !show[view].size) continue;
+      if (view === target && !current.line && (guideProgress < 1 || current.measure && !current.measure.complete)) continue;
+      if (topic.givenViews?.length === 0 && view !== 'iso' && view !== target && !show[view].size && !built[view].length) continue;
       const project = view === 'iso' ? isoPoint : L[view], pins = new Map();
       for (const { name, p } of current.points) {
         const xy = project(p).map(coordinate);
@@ -166,6 +204,12 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
   for (const view of Object.keys(titles)) svg += drawEdges(view, true);
   const edge = solid.edges.find(e => e.id === highlight);
   if (edge) for (const view of Object.keys(titles)) {
+    if (detailed) {
+      for (const r of [...built[view], ...(current.line?.view === view && progress >= 1 ? [current.line] : [])]) {
+        if (r.id === edge.id && (r.vis || layers.hidden)) svg += stroke(L[view](r.a), L[view](r.b), r.vis ? 'hlglow' : 'head-hidden active');
+      }
+      continue;
+    }
     if (!givenViews.includes(view) && !show[view].has(edge.part) && !finished && progress < 1) continue;
     const a = L[view](edge.a), b = L[view](edge.b);
     svg += dist(a, b) < 0.1 ? marker(a, 'hlpoint') : stroke(a, b, 'hlglow');

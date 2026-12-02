@@ -136,6 +136,9 @@ export function drawSheet(solid, steps, state) {
     if (r.vis) s += line(L.iso(r.a), L.iso(r.b), 'final', `data-edge="${r.id}" style="opacity:${clean}"`);
     else if (free && lay.hidden) s += line(L.iso(r.a), L.iso(r.b), 'isohid', `data-edge="${r.id}"`);
   }
+  if (detail?.breaks && state.revealed && lay.labels && c.q >= 1) {
+    for (const point of detail.breaks) s += circle(L.iso(point), 4, 'miter-point');
+  }
   for (const e of solid.edges) if (doneSet.has(e.id) || c.drawing.includes(e.id) && (!detail || c.q >= 1)) s += line(L.iso(e.a), L.iso(e.b), 'hit', `data-edge="${e.id}"`);
   if (hl) { const e = solid.edges.find(x => x.id === hl); s += line(L.iso(e.a), L.iso(e.b), 'hlglow'); }
   // העברות

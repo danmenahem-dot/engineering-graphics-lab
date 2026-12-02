@@ -36,7 +36,7 @@ export function startLab(topic, part) {
     const showPoints = !free() && (!practice || pr.done || st.playing || pr.hint >= 3);
     let mark = null;
     if (!free() && c.current && c.current.phase === 'mark' && (!practice || st.playing)) mark = { a: c.current.to[0], b: c.current.to[1], axis: G.signedAxis(solid, 'left', ...c.current.to)[1], q: ease((c.current.u - 0.72) / 0.2) };
-    const actionPoints = detail?.actions
+    const actionPoints = detail && projections ? points : detail?.actions
       ? [...new Map((revealed ? detail.actions : detail.actions.filter(a => a.transfer).slice(0, pr.j + 1))
           .flatMap((a, i, list) => [a.start, (revealed || i < list.length - 1 || !a.transfer) && a.target]).filter(Boolean).map(q => [q.name, q])).values()]
       : detail
@@ -115,7 +115,8 @@ export function startLab(topic, part) {
     }
     const rows = [
       ['נקודת התחלה', d.start?.name], ['כיוון ההעברה', reveal && d.along],
-      ['נקודת יעד', (reveal || d.edge) && d.target?.name], ['נראות לפי K', reveal && d.kind],
+      ['נקודת יעד', (reveal || d.edge || s.projection?.line) && d.target?.name],
+      [topic.hasK && !projections ? 'נראות לפי K' : 'נראות במבט', reveal && d.kind],
     ];
     return `<p class="chapter-name">${d.chapter}</p>${d.start ? `<dl class="action-route">${rows.filter(([, value]) => value)
       .map(([label, value]) => `<div><dt>${label}</dt><dd>${ltr(value)}</dd></div>`).join('')}</dl>` : ''}`;
