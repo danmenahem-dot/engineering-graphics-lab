@@ -3,7 +3,8 @@ import { createScene } from './scene3d.mjs';
 import { lawCard, saveStageAnswer, stageRepair, installRuleLab } from './rule-lab.mjs';
 import { LAWS } from '../topics/geometry-laws.mjs';
 import { ruleQuiz } from '../topics/rule-questions.mjs';
-import { ITEMS, lectureEntry, METHOD, METHOD_CUT, NAMES } from '../topics/lecture7-data.mjs';
+import { CHAPTER_NOTES, ITEMS, lectureEntry, METHOD, METHOD_CUT, NAMES } from '../topics/lecture7-data.mjs';
+import { plateFigure } from './plate-figure.mjs';
 import { plane, sectionRings } from '../topics/lecture7-sections.mjs';
 import { actualFold, displayedLines, lectureDrawing } from './lecture7-drawing.mjs';
 
@@ -16,7 +17,7 @@ const params = new URLSearchParams(location.search);
 const state = {
   section: null, cutIndex: 0, keep: 1, slice: 51, playingFold: 0,
   index: 0, mode: modes.includes(params.get('mode')) ? params.get('mode') : 'guided',
-  part: params.get('part') === 'iso' ? 'iso' : 'projection', alternative: false,
+  part: ['iso', 'plate'].includes(params.get('part')) ? params.get('part') : 'projection', alternative: false,
   layers: { faces: true, alpha: .82, parts: true, hidden: true, axes: false, planes: false, guides: true, future: false, labels: true },
   pose: { ...cameras.space, zoom: 1 }, fold: 0, foldFace: false, solved: false, repair: false, feedback: '', choice: null,
 };
@@ -92,13 +93,13 @@ function selectEntry(id) {
 }
 
 function choosePart(part, reset = true) {
-  state.part = entry.iso && part === 'iso' ? 'iso' : 'projection';
-  steps = state.part === 'iso' ? entry.iso.steps : entry.steps;
-  $('#l7DrawingTitle').textContent = state.part === 'iso' ? 'פריסה ואיזומטריה' :
+  state.part = entry.iso && part === 'iso' ? 'iso' : entry.plate && part === 'plate' ? 'plate' : 'projection';
+  steps = state.part === 'iso' ? entry.iso.steps : state.part === 'plate' ? entry.plate : entry.steps;
+  $('#l7DrawingTitle').textContent = state.part === 'iso' ? 'פריסה ואיזומטריה' : state.part === 'plate' ? 'החלפת לוחות: בניית הגודל האמיתי' :
     entry.kind === 'block' ? 'ההיטלים שאני משלים' : 'מישור חיתוך וגודל אמיתי';
   for (const button of document.querySelectorAll('[data-l7-part]')) {
     const key = button.dataset.l7Part;
-    button.disabled = key === 'iso' && !entry.iso;
+    button.disabled = key === 'iso' && !entry.iso || key === 'plate' && !entry.plate;
     button.setAttribute('aria-pressed', state.part === key);
   }
   const list = $('#l7Step');
@@ -160,7 +161,7 @@ function goto(index, { persist = true } = {}) {
 
 function syncURL() {
   const q = new URLSearchParams({ item: entry.id });
-  if (state.part === 'iso') q.set('part', 'iso');
+  if (state.part !== 'projection') q.set('part', state.part);
   if (state.mode !== 'guided') q.set('mode', state.mode);
   if (state.index) q.set('step', state.index + 1);
   if (state.alternative) q.set('model', 'alternative');
@@ -176,6 +177,21 @@ function quiz(step, law) {
     .map((_, i, all) => all[(i + offset) % all.length]) };
 }
 
+const TEACH_LABELS = [['see', 'מה אני רואה בנתונים?'], ['sign', 'איזה סימן בשרטוט מעיד על המסקנה?'], ['unknown', 'מה אני עדיין לא יודע?'], ['law', 'איזה חוק מתאים?'],
+  ['why', 'למה החוק מתקיים כאן?'], ['draw', 'מה לצייר עכשיו?'], ['check', 'איך בודקים את עצמי?'], ['similar', 'איך אזהה מצב דומה בתרגיל אחר?']];
+const teachPanel = t => `<details class="l7-teach" open><summary>שמונה שאלות על הפעולה</summary><dl>${TEACH_LABELS.map(([k, label]) => `<dt>${label}</dt><dd>${t[k]}</dd>`).join('')}</dl></details>`;
+let unfoldFrame = 0;
+function playUnfold() {
+  cancelAnimationFrame(unfoldFrame);
+  const start = performance.now();
+  const tick = now => {
+    const t = reduced ? 1 : clamp((now - start) / 2600, 0, 1);
+    sheet.innerHTML = plateFigure(entry, 4, t);
+    if (t < 1) unfoldFrame = requestAnimationFrame(tick);
+  };
+  unfoldFrame = requestAnimationFrame(tick);
+}
+
 function render() {
   controls();
   const area = $('#l7Content'), s = current(), law = LAWS[s.law];
@@ -185,11 +201,17 @@ function render() {
       <p class="ref">הרצאה 7, שקופית ${entry.slide} · ד״ר ולדימיר פופוב</p>`;
     return;
   }
-  const head = `<p class="l7-chapter">${s.chapter}</p><h2 class="l7-active-title">${s.title}</h2>`;
+  const note = CHAPTER_NOTES[s.chapter];
+  const head = `<p class="l7-chapter">${s.chapter}</p>${note ? `<p class="l7-known"><strong>כבר הבנו:</strong> ${note[0]} <strong>עדיין צריך למצוא:</strong> ${note[1]}</p>` : ''}<h2 class="l7-active-title">${s.title}</h2>`;
   if (studied()) {
     area.innerHTML = head + (state.solved ? '<p class="fb ok">נכון. הפעולה הנוכחית הוצגה. עבור ל״הבא״ כשתסיים במחברת.</p>' : '') +
       `<p><strong>מה עושים</strong><br>${s.what}</p><p><strong>למה</strong><br>${s.why}</p>
+      ${s.teach ? teachPanel(s.teach) : ''}
+      ${s.type === 'plate-bridge' ? '<p><button data-goto-plate>עבור ללשונית החלפת לוחות</button></p>' : ''}
       <p class="ref">[מרצה] הרצאה 7, שקופית ${entry.slide}. [השלמה] קווי עזר, שמות נקודות וסדר בנייה.</p>` + lawCard(law);
+    if (s.type === 'plate' && state.index === 4) area.insertAdjacentHTML('beforeend', '<p><button id="l7Replay">נגן שוב את הסיבוב</button></p>');
+    $('#l7Replay')?.addEventListener('click', playUnfold);
+    area.querySelector('[data-goto-plate]')?.addEventListener('click', () => { choosePart('plate'); syncURL(); });
     return;
   }
   const task = quiz(s, law);
@@ -291,6 +313,13 @@ function edgeNote(id) {
 }
 
 function draw() {
+  if (state.part === 'plate') {
+    cancelAnimationFrame(unfoldFrame);
+    const stage = free() ? entry.plate.length - 1 : state.index;
+    sheet.innerHTML = plateFigure(entry, stage, 1);
+    if (stage === 4 && !free() && !reduced) playUnfold();
+    return;
+  }
   const frame = lessonState();
   sheet.innerHTML = lectureDrawing(entry, frame);
   updateModel(frame); drawFold(frame);

@@ -245,10 +245,12 @@ export function lectureDrawing(entry, state) {
     for (const step of [...previous,...active ? [active] : []]) {
       const r = step.cutStroke;
       if (!r) continue;
-      const view = step.view, visible = r.vis;
-      if (!visible && !hidden) continue;
-      out += stroke(L[view](r.a),L[view](r.b),`l7-cut-line${visible ? '' : ' hid'}`,
-        step === active ? 'data-progress-edge="true"' : '');
+      const view = step.view;
+      for (const q of r.runs ?? [r]) {
+        if (!q.vis && !hidden) continue;
+        out += stroke(L[view](q.a),L[view](q.b),`l7-cut-line${q.vis ? '' : ' hid'}`,
+          step === active ? 'data-progress-edge="true"' : '');
+      }
     }
     if (outlineAll && entry.slide === 13) for (const ring of entry.rings) {
       for (const [i,p] of ring.entries()) {
