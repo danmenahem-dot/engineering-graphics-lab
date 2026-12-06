@@ -90,15 +90,21 @@ export function plateFigure(entry, stage, t = 1) {
     if (stage >= 6) for (const q of stations) o += L(along(q.u), off(q.u, 1.35), 'hw6proj');
     if (stage >= 7) o += L(tp(-1.15, 0), tp(1.15, 0), 'hw6axis') + T([tp(1.15, 0)[0] + 6, tp(1.15, 0)[1] + 4], 'קו ייחוס y = 0');
     if (stage >= 8) o += L(tp(P.X, 0), tp(P.X, P.Y), 'hw6depth') + T([tp(P.X, P.Y / 2)[0] - 58, tp(P.X, P.Y / 2)[1]], `y = ${(Math.abs(P.Y) * f).toFixed(1)}`, 'style="fill:#6fcf97"');
+    const twin = pts.find(q => q !== P && Math.abs(q.u - P.u) < 1e-6 && Math.abs(q.v + P.v) < 1e-6);
     if (stage === 9) {
-      const piv = off(P.u, 0), pen = off(P.u, P.v), r = Math.abs(P.v) * K, th = Math.atan2(g.nrm[1], g.nrm[0]) * Math.sign(P.v || 1);
-      const dir = Math.sign(P.v) || 1, hinge = [piv[0] + g.nrm[0] * dir * r * .5 + g.tdir[0] * r * .9, piv[1] + g.nrm[1] * dir * r * .5 + g.tdir[1] * r * .9];
-      const a1 = Math.atan2(g.nrm[1] * dir, g.nrm[0] * dir), arc = d => [piv[0] + Math.cos(a1 + d) * r, piv[1] + Math.sin(a1 + d) * r];
-      o += L(piv, hinge, 'hw6depth') + L(pen, hinge, 'hw6depth') + dot(piv, 'ננעץ בציר', '#6fcf97') +
-        `<path d="M ${arc(-.3).map(n => n.toFixed(1)).join(' ')} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${dir > 0 ? 1 : 0} ${arc(.3).map(n => n.toFixed(1)).join(' ')}" fill="none" stroke="#6fcf97" stroke-width="2"/>`;
-      o += T([hinge[0] + 8, hinge[1]], 'פתיחת המחוגה = y');
+      // one compass opening, copied to BOTH sides of the reference line of the plate (the points of a pair are symmetric)
+      const piv = off(P.u, 0), r = Math.abs(P.v) * K;
+      for (const dir of [1, -1]) {
+        const hinge = [piv[0] + g.nrm[0] * dir * r * .5 + g.tdir[0] * r * .9, piv[1] + g.nrm[1] * dir * r * .5 + g.tdir[1] * r * .9], pen = off(P.u, Math.abs(P.v) * dir);
+        const a1 = Math.atan2(g.nrm[1] * dir, g.nrm[0] * dir), arc = d => [piv[0] + Math.cos(a1 + d) * r, piv[1] + Math.sin(a1 + d) * r];
+        o += L(piv, hinge, 'hw6depth') + L(pen, hinge, 'hw6depth') +
+          `<path d="M ${arc(-.3).map(n => n.toFixed(1)).join(' ')} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${dir > 0 ? 1 : 0} ${arc(.3).map(n => n.toFixed(1)).join(' ')}" fill="none" stroke="#6fcf97" stroke-width="2"/>`;
+        if (dir === 1) o += T([hinge[0] + 8, hinge[1]], 'פתיחת המחוגה = y');
+      }
+      o += dot(piv, 'ננעץ בציר', '#6fcf97') + T([piv[0] + 10, piv[1] + 18], 'אותו y לשני הצדדים');
     }
-    if (stage === 10) o += dot(off(P.u, 0), '', '#6fcf97') + L(off(P.u, 0), off(P.u, P.v), 'hw6depth') + dot(off(P.u, P.v), String(P.n), '#6fcf97');
+    if (stage === 10) o += dot(off(P.u, 0), '', '#6fcf97') + L(off(P.u, -Math.abs(P.v)), off(P.u, Math.abs(P.v)), 'hw6depth') +
+      dot(off(P.u, P.v), String(P.n), '#6fcf97') + (twin ? dot(off(twin.u, twin.v), String(twin.n), '#6fcf97') : '');
     if (stage >= 11) for (const q of pts) o += L(off(q.u, 0), off(q.u, q.v), 'hw6depth') + dot(off(q.u, q.v), String(q.n), '#6fcf97');
     if (stage >= 12) {
       const path = r => 'M ' + r.map(q => off(q.u, q.v).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
@@ -157,7 +163,7 @@ export function plateSteps() {
       'מאיזה מבט נקרא העומק?', 'מהעל', 'מהחזית', 'מהאיזומטריה',
       { see: 'קטע ירוק בעל בין קו הייחוס ל־1₁.', sign: 'הקטע ניצב לקו הייחוס.', unknown: 'איך להעביר אותו לציור החדש.', law: 'העתקת מרחק בעזרת מחוגה.', why: 'מחוגה שומרת מרחק מדויק.', draw: 'כלום, רק מודדים במחוגה.', check: 'מדדו שוב: אותו ערך?', similar: 'כל נקודה בלוח עזר.' }),
     S('מעבירים את המרחק במחוגה', '6 · בניית הגודל האמיתי',
-      'פותחים את המחוגה בגודל y. נועצים בנקודת המפגש של הקו הניצב עם ציר העזר, ומסמנים קשת על הקו הניצב.',
+      'פותחים את המחוגה בגודל y. נועצים בנקודת המפגש של הקו הניצב עם ציר העזר, ומסמנים קשת על הקו הניצב משני צידי הציר: אותו מרחק y, פעם לכל כיוון, כי שתי נקודות הזוג סימטריות סביב קו האמצע.',
       'המחוגה מעתיקה מרחק בלי מדידה מחדש ובלי להיות תלויה בזווית.',
       'איפה נועצים את המחוגה?', 'בנקודת המפגש של הניצב עם ציר העזר', 'בנקודה 1₂', 'בפינת הדף',
       { see: 'קשת ירוקה על הקו הניצב.', sign: 'פתיחת המחוגה שווה לקטע y בעל.', unknown: 'איפה על הניצב הקשת חותכת.', law: 'מעגל הוא אוסף נקודות במרחק קבוע.', why: 'הנקודה בלוח נמצאת במרחק y מהציר.', draw: 'קשת קצרה על הניצב, משני צידי הציר אם הנקודה הסימטרית.', check: 'הקשת חותכת את הניצב בנקודה אחת בכל צד.', similar: 'כל העתקת מרחק.' }),
