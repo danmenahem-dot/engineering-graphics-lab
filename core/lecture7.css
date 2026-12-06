@@ -99,3 +99,9 @@
 .l7-diagram .l7-tick{stroke-width:2.4;stroke-dasharray:none}
 .l7-known{font-size:13px;color:var(--dim);background:var(--raise);border-radius:7px;padding:5px 8px;margin:4px 0}.l7-teach dt{font-weight:600;margin-top:6px}.l7-teach dd{margin:0 0 2px;color:var(--ink)}.l7-teach summary{cursor:pointer;font-weight:600}
 #l7Sheet .hw6-ts{width:100%;max-height:70vh;background:var(--stage)}#l7Sheet .hw6l{stroke:#e8ecf5;stroke-width:2}#l7Sheet .hw6d{stroke-dasharray:6 5;stroke:#a0abc0;stroke-width:1.6}#l7Sheet .hw6trace{stroke:#ff7ab6;stroke-width:2;stroke-dasharray:12 4 2 4}#l7Sheet .hw6axis{stroke:#ff7ab6;stroke-width:1.4;stroke-dasharray:12 4 2 4}#l7Sheet .hw6proj{stroke:#7fb2f5;stroke-width:1.2;stroke-dasharray:5 4}#l7Sheet .hw6depth{stroke:#6fcf97;stroke-width:1.6}#l7Sheet .hw6t{fill:#d7dcea;font-size:14px}
+
+/* notebook layout: one big sheet, the construction panel beside it */
+body.l7-nb .l7-upper{display:none}
+body.l7-nb .l7-main{grid-template-columns:minmax(0,2.6fr) minmax(300px,1fr)}
+body.l7-nb #l7Sheet{min-height:70vh}
+body.l7-bw #l7Sheet{filter:grayscale(1) contrast(1.3)}

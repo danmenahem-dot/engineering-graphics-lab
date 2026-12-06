@@ -297,7 +297,7 @@ export function lectureDrawing(entry, state) {
   return `<svg class="l7-diagram" viewBox="0 0 620 512" role="img" aria-label="שרטוט פרוס עם קווי עזר, נקודות וקווי פתרון">${out}</svg>`;
 }
 
-const hatch = () => `<defs><pattern id="lecture7Hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--ink,#1c2430)" stroke-width="1"/></pattern></defs>`;
+const hatch = () => `<defs><pattern id="lecture7Hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#dfe7f1" stroke-width="1"/></pattern></defs>`;
 
 // Resolve a portion of a given stroke to the actual edge under the pointer.
 function overlapsSource(entry, view, given, edge) {

@@ -336,6 +336,16 @@ function draw() {
 }
 
 $('#l7Prev').onclick = () => goto(state.index - 1);
+function setNb(on) {
+  document.body.classList.toggle('l7-nb', on);
+  $('#l7Nb').setAttribute('aria-pressed', on);
+  document.querySelector('.l7-nbtools').hidden = !on;
+}
+$('#l7Nb').onclick = () => setNb(!document.body.classList.contains('l7-nb'));
+$('#l7NbBw').onclick = e => { const on = document.body.classList.toggle('l7-bw'); e.currentTarget.setAttribute('aria-pressed', on); };
+$('#l7NbFull').onclick = () => { state.mode = 'guided'; state.layers.guides = true; goto(steps.length - 1); draw(); };
+$('#l7NbClean').onclick = () => { state.mode = 'guided'; goto(steps.length - 1); state.layers.guides = false; const box = document.querySelector('[data-l7-layer="guides"]'); if (box) box.checked = false; draw(); };
+if (params.get('nb') === '1') setNb(true);
 $('#l7Next').onclick = () => { if (studied()) { goto(state.index + 1); $('#l7Content button')?.focus({ preventScroll: true }); } };
 $('#l7Step').onchange = e => goto(+e.target.value);
 $('#l7Exercise').onchange = e => { state.alternative = false; selectEntry(e.target.value); choosePart('projection'); syncURL(); };
