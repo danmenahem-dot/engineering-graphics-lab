@@ -229,6 +229,7 @@ function statusFor(acts, i, pending) {
   return `סעיף א׳ הושלם · ב־Π₄ סומנו ${count} מתוך 8 נקודות${count === 8 ? ' · ' + n('pl-') + ' מתוך 8 קצוות' : ''}`;
 }
 function promptFor(a) {
+  if (a.kind === 'scan') return `בדוק את ${a.title.split(':')[0]}. האם העקבה פוגשת את הקטע בשרטוט, ואיפה?`;
   const mark = a.ops.find(o => o.id?.startsWith('a4-'));
   if (mark) return `סמן את ${mark.label}. איזה שני סימונים קובעים את מקומה?`;
   if (a.kind === 'top') return `מצא את ${a.ops[0].label}. איזה קצה במבט העל מתאר את הצלע שזיהית בחזית?`;

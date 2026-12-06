@@ -102,7 +102,11 @@ function updateNotebook(part = 'a') {
   if (!use) return;
   const practice = ['practice', 'reason'].includes(state.mode);
   const url = `notebook.html?embed=1&part=${part}${practice ? '&mode=practice' : ''}`;
-  if (frame.getAttribute('src') !== url) frame.src = url;
+  if (frame.getAttribute('src') !== url) {
+    const next = frame.cloneNode(false);
+    next.src = url;
+    frame.replaceWith(next);
+  }
 }
 function choosePart(part, reset = true) {
   const aux = entry.id === 'cut-13';
