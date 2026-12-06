@@ -263,6 +263,25 @@ function rayPart(solid, p, name) {
 }
 
 
+
+// Plain-language description of one pyramid/pocket edge (what it looks like in Π₂ and Π₁); only words the lesson, the geometry stays in the model.
+export function describeEdge(e, c = 25) {
+  const [a, b] = [e.a, e.b], same = (i) => Math.abs(a[i] - b[i]) < 1e-6;
+  const lr = v => v > c + 1e-6 ? 'ימנית' : v < c - 1e-6 ? 'שמאלית' : '';
+  const fb = v => v > c + 1e-6 ? 'אחורית' : v < c - 1e-6 ? 'קדמית' : '';
+  const corner = p => `${lr(p[0])}־${fb(p[1])}`;
+  const outer = p => Math.abs(p[0] - c) > 20 || Math.abs(p[1] - c) > 20;
+  if (same(2) && a[2] === 0 && outer(a) && outer(b)) {
+    if (same(1)) return { kind: 'base', name: `שפת הבסיס ה${fb(a[1])}ית`.replace('ית', ''), side: fb(a[1]), front: 'הקו האופקי בתחתית המשולש', top: `צלע ה${fb(a[1])} של הריבוע החיצוני` };
+    return { kind: 'base', name: `שפת הבסיס ה${lr(a[0])}`, side: lr(a[0]), front: `נקודה אחת בקצה ה${lr(a[0])} של התחתית (הצלע מוטלת לעומק)`, top: `צלע ה${lr(a[0])} של הריבוע החיצוני` };
+  }
+  const apex = [a, b].find(p => p[2] > 50), foot = [a, b].find(p => p !== apex);
+  if (apex && foot) return { kind: 'slant', name: `צלע צד ${corner(foot)}`, front: `צלע המשולש ה${lr(foot[0])} (הקדמית והאחורית מתלכדות בחזית)`, top: `האלכסון מהפינה ה${corner(foot)} אל מרכז הריבוע` };
+  if (same(0) && same(1)) return { kind: 'pocket-vertical', name: `קצה אנכי של הכיס בפינה ה${corner(a)}`, front: `הקו האנכי ה${lr(a[0])} של הכיס (הקצה הקדמי והאחורי מתלכדים)`, top: `הפינה ה${corner(a)} של הריבוע הפנימי` };
+  if (a[2] > 1) return { kind: 'pocket-ceiling', name: 'קצה של תקרת הכיס', front: 'הקו האופקי העליון של הכיס', top: 'צלע של הריבוע הפנימי' };
+  return { kind: 'pocket-floor', name: 'קצה של פתח הכיס בבסיס', front: 'על קו הבסיס', top: 'צלע של הריבוע הפנימי' };
+}
+
 function discoverySteps(item) {
   const pocket = item.slide === 13;
   const T = (see, sign, unknown, law, why, draw, check, similar) => ({ see, sign, unknown, law, why, draw, check, similar });
@@ -315,7 +334,8 @@ function cutPlan(item, solid, cut, rings) {
       const xz = NAMES.front, depth = NAMES.top;
       const stem = `נקודה ${end.name} על ${part}`;
       steps.push(action(outline, `${stem} · זיהוי הצלע`,
-        `מחפשים ב־${xz} את מפגש A–A עם היטל הצלע או עם שפת הבסיס. ב־${depth} מאתרים את אותה צלע לפי תחנותיה.`,
+        edge ? (() => { const d = describeEdge(edge); return `זו הצלע: ${d.name}. ב־${xz} היא מצוירת כ${d.front}, ובנקודה שבה A–A חוצה את הקו הזה נמצאת ${end.name}₂. ב־${depth} אותה צלע היא ${d.top}. במודל הצלע מודגשת.`; })()
+          : `מחפשים ב־${xz} את מפגש A–A עם היטל הצלע או עם שפת הבסיס. ב־${depth} מאתרים את אותה צלע לפי תחנותיה.`,
         'כאשר כמה צלעות מתלכדות בחזית, לאותו מפגש יהיו כמה עומקים. במבט העל עוקבים לאורך כל צלע בנפרד.',
         'cut-edge', 'מה עדיין צריך לדעת אם שתי צלעות חולקות מפגש בחזית?', 'את העומק של כל צלע במבט העל', 'את גובה הקודקוד בלבד', 'את אורך המחוגה על האלכסון',
         { ...detail, type: 'cut-identify' }));
@@ -335,10 +355,12 @@ function cutPlan(item, solid, cut, rings) {
       const segs = runs(solid, { a: a.p, b: b.p, id: `cut-${a.name}` }, VIEW_EYE.top);
       const cutStroke = { a: a.p, b: b.p, vis: segs.some(r => r.vis), runs: segs, id: `cut-${a.name}` };
       steps.push(action(outline, `מחברים ${pair(a, b)} על ${part}`,
-        'מחברים את שתי נקודות החיתוך השכנות על אותה פאה. במבט העל מבדילים בין קטע גלוי למקטע שמכוסה בגוף.',
+        'מחברים את שתי נקודות החיתוך השכנות על אותה פאה. ' + (segs.some(r => !r.vis)
+          ? 'חלק מהקטע נמצא מתחת לפאה אחרת: כשמסתכלים מלמעלה (החץ), קרן ההסתכלות פוגשת קודם את הפאה המסומנת, ולכן הקטע הזה נסתר ומצויר מקווקו. שאר הקטע גלוי ומצויר רציף.'
+          : 'כל הקטע נמצא על פאה שרואים ישירות מלמעלה, ולכן הוא גלוי ומצויר רציף.'),
         'מישור חותך פאה מישורית לאורך ישר. ממשיכים לפאה הבאה רק בנקודת מעבר על קצה משותף.',
         'intersection', 'אילו נקודות אפשר לחבר בחתך?', 'שתי נקודות חיתוך של אותה פאה לאורך גבול החומר', 'כל שתי נקודות עם אותו x', 'כל שתי נקודות של החלל והמעטפת',
-        { type: 'cut-stroke', cutStroke, feature: [a, b], view: 'top' }));
+        { type: 'cut-stroke', cutStroke, feature: [a, b], view: 'top', sight: (h => h ? { a: h.a, b: h.b, view: 'top' } : undefined)(segs.find(r => !r.vis)) }));
     }
   }
   if (item.slide === 12) {
