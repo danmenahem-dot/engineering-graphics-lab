@@ -272,7 +272,10 @@ function lessonState() {
     if (e) for (const [i,p] of [e.a,e.b].entries()) savePoint({ name: i ? 'Q' : 'P', p });
   }
   const section = activeSection();
-  return { active, waiting: active ? null : step, previous, points: [...points.values()], hidden: state.layers.hidden, layers: state.layers,
+  const finished = showAll() || studied() && ['finish', 'true-finish'].includes(current()?.type);
+  const guideBox = document.querySelector('[data-l7-layer="guides"]');
+  if (guideBox) { guideBox.disabled = !finished; if (!finished) guideBox.checked = true; }
+  return { active, waiting: active ? null : step, previous, points: [...points.values()], hidden: state.layers.hidden, layers: { ...state.layers, guides: state.layers.guides || !finished },
     iso: state.part === 'iso', outlineAll: showAll(), final: showAll() || active?.type === 'true-finish',
     focus: state.choice?.edge ?? active?.focus, face, choice: state.choice?.point, section, selectable: !!state.choice };
 }

@@ -81,3 +81,7 @@ text.captext{font-size:17px;font-weight:700}
 .bracket-source,.projection-active{stroke-width:3.5}
 
 .action-list{margin:4px 0 8px;padding-inline-start:22px;font-size:14px;line-height:1.6}.action-list .along{color:var(--dim);font-size:13px}
+
+.fold-guide.prior-guide{opacity:.38;stroke-width:1.3}.fold-guide.prior-near{opacity:.65}.fold-guide.active-guide{stroke-width:3.2;filter:drop-shadow(0 0 3px currentColor)}
+.compass-arc{stroke-dasharray:none!important;stroke-width:1.8}
+.fold-guide.dim-now{stroke-width:2.6}

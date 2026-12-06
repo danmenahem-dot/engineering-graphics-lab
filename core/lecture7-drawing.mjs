@@ -100,7 +100,7 @@ function cutTrace(entry, L) {
   return stroke(a,b,'l7-trace') + [a,b].map(q => arrow(from(q),q,'karrow') + txt([q[0]-10,q[1]-10],'A','kl')).join('');
 }
 
-function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215, height = 174, label = 'A–A · גודל אמיתי', viewOnly = false }) {
+function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215, height = 174, label = 'A–A · גודל אמיתי', viewOnly = false, guides = true }) {
   if (!rings.length) return txt([x+width/2,y+height/2], 'המישור אינו חוצה את הגוף', 'title');
   const coords = rings.flatMap(r => r.map(p=>toTrueSize(cut,p)));
   const bounds = [0,1].map(i => [Math.min(0,...coords.map(p=>p[i])),Math.max(0,...coords.map(p=>p[i]))]);
@@ -112,18 +112,33 @@ function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215,
   const datum = map([0,0]);
   if (!all) svg += stroke([x+7,datum[1]],[x+width-7,datum[1]],'fold-axis') + txt([x+width-5,datum[1]-7],'u') +
     stroke([datum[0],y+24],[datum[0],y+height-5],'fold-axis') + txt([datum[0]+12,y+32],'v');
-  if (all) return svg + `<path class="${viewOnly ? 'l7-view-outline' : 'l7-hatched'}" fill-rule="evenodd" d="${rings.map(close).join(' ')}"/>`;
+  const keepGuides = () => previous.filter(s => s.type === 'true-u' || s.type === 'true-v').map(s => {
+    const q = toTrueSize(cut,s.end.p), axis = map([q[0],0]);
+    return s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide');
+  }).join('');
+  if (all) return svg + `<path class="${viewOnly ? 'l7-view-outline' : 'l7-hatched'}" fill-rule="evenodd" d="${rings.map(close).join(' ')}"/>` + (viewOnly || !guides ? '' : keepGuides());
   for (const s of [...previous, ...active ? [active] : []]) {
     if (s.trueStroke) {
       svg += stroke(...s.trueStroke.map(p=>projection(p.p)), active === s ? 'given hl' : 'given', active === s ? 'data-progress-edge="true"' : '');
     }
     if (s.type === 'true-mark') svg += disk(projection(s.end.p),'pointA',s.end.name,active === s ? 'data-progress-point="true"' : '');
   }
-  if (active?.type === 'true-u' || active?.type === 'true-v') {
+  // construction lines of earlier points stay on the sheet, dimmed; the active one is bright
+  for (const s of guides ? previous.filter(s => s.type === 'true-u' || s.type === 'true-v') : []) {
+    const q = toTrueSize(cut,s.end.p), axis = map([q[0],0]);
+    svg += s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide');
+  }
+  if (guides && (active?.type === 'true-u' || active?.type === 'true-v')) {
     const q = toTrueSize(cut,active.end.p), axis = map([q[0],0]);
-    svg += active.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x','data-progress-guide="true"') :
-      stroke(axis,map(q),'fold-guide fold-y','data-progress-guide="true"');
+    svg += active.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x active-guide','data-progress-guide="true"') :
+      stroke(axis,map(q),'fold-guide fold-y active-guide','data-progress-guide="true"');
     svg += disk(axis,'miter-point','');
+    if (active.type === 'true-v' && Math.abs(q[1]) > 1e-6) {
+      // compass: the opening equals the distance from the centre line in the top view, copied to both sides of the auxiliary axis
+      const r = Math.abs(q[1]) * scale, a = .42, arcAt = sgn => `M ${finite(axis[0] - r * Math.sin(a))} ${finite(axis[1] - sgn * r * Math.cos(a))} A ${finite(r)} ${finite(r)} 0 0 ${sgn > 0 ? 1 : 0} ${finite(axis[0] + r * Math.sin(a))} ${finite(axis[1] - sgn * r * Math.cos(a))}`;
+      svg += `<path class="fold-guide fold-y compass-arc" d="${arcAt(1)}"/><path class="fold-guide fold-y compass-arc" d="${arcAt(-1)}"/>` +
+        stroke(axis, [axis[0], axis[1] + (q[1] > 0 ? r : -r)], 'fold-guide fold-y prior-near') + txt([axis[0] + 6, axis[1] + (q[1] > 0 ? -r - 4 : r + 12)], 'מחוגה d', 'dim');
+    }
   }
   return svg;
 }
@@ -211,11 +226,19 @@ export function lectureDrawing(entry, state) {
     }
   }
   const locating = active ?? (['mark','cut-mark','guide','miter-in'].includes(waiting?.type) ? waiting : null);
-  if (!iso && layers.guides && locating?.end && ['guide','miter-in','mark','cut-guide','cut-mark'].includes(locating.type)) {
-    const same = previous.filter(s => ['guide','miter-in','cut-guide'].includes(s.type) && s.view === locating.view && s.end?.name === locating.end.name);
-    for (const prior of same) out += guides(L,prior).replace('data-progress-guide="true"','');
-    if (['guide','miter-in','cut-guide'].includes(active?.type)) out += guides(L,active);
-    if (active?.axis === 1 || same.some(s=>s.axis===1)) out += disk(L.miter(locating.end.p),'miter-point','');
+  const GUIDE_TYPES = ['guide','miter-in','cut-guide'];
+  if (!iso && layers.guides) {
+    // Every construction line built so far stays on the sheet. The line being drawn now is bright; earlier ones are dimmed, and those of the same point a bit less.
+    const here = locating?.end?.name;
+    for (const prior of previous.filter(s => GUIDE_TYPES.includes(s.type) && s.end))
+      out += guides(L,prior).replace('data-progress-guide="true"','').replace('fold-guide', `fold-guide prior-guide${prior.view === locating?.view && prior.end.name === here ? ' prior-near' : ''}`);
+    if (GUIDE_TYPES.includes(active?.type)) out += guides(L,active).replace('fold-guide','fold-guide active-guide');
+    const withMiter = [...previous, ...active ? [active] : []].some(s => GUIDE_TYPES.includes(s.type) && s.axis === 1 && s.end?.name === here);
+    if (locating?.end && withMiter) out += disk(L.miter(locating.end.p),'miter-point','');
+  }
+  if (!iso && layers.guides && active?.type === 'true-v') {
+    const p = active.end.p, mid = [p[0], entry.solid.D / 2, 0], d = Math.abs(p[1] - mid[1]) / 24 * 5, a = L.top(mid), b = L.top([p[0], p[1], 0]);
+    out += stroke(a, b, 'fold-guide fold-y dim-now') + disk(a,'miter-point','') + txt([b[0] + 8, (a[1] + b[1]) / 2 + 3], `d=${Math.round(d * 10) / 10}`, 'dim');
   }
   if (!iso && layers.guides && active?.sight) out += drawRay(entry,L,active);
   if (layers.guides && active?.type === 'iso-guide') {
@@ -262,7 +285,7 @@ export function lectureDrawing(entry, state) {
       }
     }
     const cut = section ?? { cut: entry.cut, rings: entry.rings };
-    out += renderTrueSize(cut.cut,cut.rings,previous,active,final || !!section?.temporary,{x:373,y:286,k:L.k,width:223,height:191});
+    out += renderTrueSize(cut.cut,cut.rings,previous,active,final || !!section?.temporary,{x:373,y:286,k:L.k,width:223,height:191,guides:layers.guides});
   } else if (section?.temporary) out += renderTrueSize(section.cut,section.rings,[],null,true,{x:373,y:286,k:L.k,width:223,height:191});
   return `<svg class="l7-diagram" viewBox="0 0 620 512" role="img" aria-label="שרטוט פרוס עם קווי עזר, נקודות וקווי פתרון">${out}</svg>`;
 }
