@@ -112,9 +112,16 @@ function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215,
   const datum = map([0,0]);
   if (!all) svg += stroke([x+7,datum[1]],[x+width-7,datum[1]],'fold-axis') + txt([x+width-5,datum[1]-7],'u') +
     stroke([datum[0],y+24],[datum[0],y+height-5],'fold-axis') + txt([datum[0]+12,y+32],'v');
+  const finiteN = v => Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
+  // compass arcs stay on the sheet like every other construction line (dim when earlier, bright when active)
+  const compassArcs = (q, axis, cls) => {
+    if (Math.abs(q[1]) < 1e-6) return '';
+    const r = Math.abs(q[1]) * scale, a = .42, arcAt = sgn => `M ${finiteN(axis[0] - r * Math.sin(a))} ${finiteN(axis[1] - sgn * r * Math.cos(a))} A ${finiteN(r)} ${finiteN(r)} 0 0 ${sgn > 0 ? 1 : 0} ${finiteN(axis[0] + r * Math.sin(a))} ${finiteN(axis[1] - sgn * r * Math.cos(a))}`;
+    return `<path class="fold-guide fold-y compass-arc ${cls}" d="${arcAt(1)}"/><path class="fold-guide fold-y compass-arc ${cls}" d="${arcAt(-1)}"/>`;
+  };
   const keepGuides = () => previous.filter(s => s.type === 'true-u' || s.type === 'true-v').map(s => {
     const q = toTrueSize(cut,s.end.p), axis = map([q[0],0]);
-    return s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide');
+    return s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide') + compassArcs(q, axis, 'prior-guide');
   }).join('');
   if (all) return svg + `<path class="${viewOnly ? 'l7-view-outline' : 'l7-hatched'}" fill-rule="evenodd" d="${rings.map(close).join(' ')}"/>` + (viewOnly || !guides ? '' : keepGuides());
   for (const s of [...previous, ...active ? [active] : []]) {
@@ -126,7 +133,7 @@ function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215,
   // construction lines of earlier points stay on the sheet, dimmed; the active one is bright
   for (const s of guides ? previous.filter(s => s.type === 'true-u' || s.type === 'true-v') : []) {
     const q = toTrueSize(cut,s.end.p), axis = map([q[0],0]);
-    svg += s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide');
+    svg += s.type === 'true-u' ? stroke(datum,axis,'fold-guide fold-x prior-guide') : stroke(axis,map(q),'fold-guide fold-y prior-guide') + compassArcs(q, axis, 'prior-guide');
   }
   if (guides && (active?.type === 'true-u' || active?.type === 'true-v')) {
     const q = toTrueSize(cut,active.end.p), axis = map([q[0],0]);
@@ -290,7 +297,7 @@ export function lectureDrawing(entry, state) {
   return `<svg class="l7-diagram" viewBox="0 0 620 512" role="img" aria-label="שרטוט פרוס עם קווי עזר, נקודות וקווי פתרון">${out}</svg>`;
 }
 
-const hatch = () => `<defs><pattern id="lecture7Hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#b4b9b2" stroke-width="1"/></pattern></defs>`;
+const hatch = () => `<defs><pattern id="lecture7Hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--ink,#1c2430)" stroke-width="1"/></pattern></defs>`;
 
 // Resolve a portion of a given stroke to the actual edge under the pointer.
 function overlapsSource(entry, view, given, edge) {

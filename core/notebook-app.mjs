@@ -3,7 +3,7 @@ import { buildNotebook, SHEET } from '../topics/hw6-notebook.mjs';
 
 const nb = buildNotebook();
 const q = new URLSearchParams(location.search);
-const st = { path: q.get('path') === 'full' ? 'full' : 'main', i: 0, aux: true, bw: false, zoom: 'fit', key: 0 };
+const st = { path: q.get('path') === 'full' ? 'full' : 'main', i: 0, aux: true, bw: false, zoom: 'fit', key: 0, rot: 0 };
 const $ = id => document.getElementById(id);
 const list = () => st.path === 'full' ? nb.actions : nb.actions.filter(a => a.req);
 const f = v => Math.round(v * 10) / 10;
@@ -46,12 +46,40 @@ function view(acts, i) {
   return `${f(x0)} ${f(y0)} ${f(x1 - x0)} ${f(y1 - y0)}`;
 }
 
+const cen = () => { const o = nb.plate.outer; return [o.reduce((s, p) => s + p[0], 0) / o.length, o.reduce((s, p) => s + p[1], 0) / o.length]; };
+const rot = (p, a, c) => { const co = Math.cos(a), si = Math.sin(a), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * co - y * si, c[1] + x * si + y * co]; };
+// rotation is a view-only aid for the finished section: the stored geometry never changes
+function turned(o) {
+  if (!st.rot) return o;
+  const a = st.rot * Math.PI / 180, c = cen();
+  if (o.t === 'hatch') return { ...o, outer: o.outer.map(p => rot(p, a, c)), inner: o.inner.map(p => rot(p, a, c)) };
+  if (!/plate/.test(o.cls ?? '')) return o;
+  if (o.t === 'line') return { ...o, a: rot(o.a, a, c), b: rot(o.b, a, c) };
+  if (o.t === 'pt') return { ...o, p: rot(o.p, a, c) };
+  return o;
+}
+// labels of nearby points are moved to a free spot so they never overlap
+const okey = o => o.id ?? `${o.p?.[0]}|${o.p?.[1]}|${o.text}`;
+function spread(all) {
+  const placed = [], out = new Map(), W = l => 9 * Math.max(1, l.length) + 4, H = 15;
+  const tries = [[0, 0], [0, -16], [0, 16], [16, 0], [-16, 0], [16, -16], [-16, -16], [16, 16], [-16, 16], [0, -30], [0, 30], [30, 0], [-30, 0]];
+  for (const o0 of all) if ((o0.t === 'pt' && o0.label) || (o0.t === 'txt' && o0.text)) {
+    const o = o0.t === 'txt' ? { ...o0, label: o0.text, dx: 0, dy: 0 } : o0;
+    for (const [ox, oy] of tries) {
+      const x = o.p[0] + o.dx + ox, y = o.p[1] + o.dy + oy, w = W(o.label);
+      if (!placed.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 2 && Math.abs(b.y - y) < H)) { placed.push({ x, y, w }); out.set(okey(o), [o.dx + ox, o.dy + oy]); break; }
+    }
+    if (!out.has(okey(o))) out.set(okey(o), [o.dx, o.dy]);
+  }
+  return out;
+}
 function sheet() {
   const acts = list(), a = acts[st.i], hl = new Set(a.hl);
   let s = `<svg id="nbSvg" class="${st.aux ? '' : 'no-aux'} ${st.bw ? 'bw' : ''}" viewBox="${view(acts, st.i)}" xmlns="http://www.w3.org/2000/svg">` +
     '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hatchline"/></pattern></defs>';
   s += '<g class="given">' + nb.given.map(o => opSvg({ ...o }, false, hl, 0).replace('old', 'given-ln')).join('') + '</g>';
-  acts.slice(0, st.i + 1).forEach((x, k) => { s += x.ops.map((o, j) => opSvg(o, k === st.i, hl, j * .55)).join(''); });
+  const shown = acts.slice(0, st.i + 1), nudge = spread(shown.flatMap(x => x.ops.map(turned)));
+  shown.forEach((x, k) => { s += x.ops.map((o, j) => { const q = turned(o), n = nudge.get(okey(q)); return opSvg(!n ? q : q.t === 'txt' ? { ...q, p: [q.p[0] + n[0], q.p[1] + n[1]] } : { ...q, dx: n[0], dy: n[1] }, k === st.i, hl, j * .55); }).join(''); });
   return s + '</svg>';
 }
 
@@ -71,7 +99,7 @@ function render() {
   $('nbModel').innerHTML = modelSvg(a);
   $('nbModelCap').textContent = a.model?.hit ? 'מודגשות (כתום): הצלעות שהמישור חותך כאן' + (a.model.miss ? ' · בתכלת: לא נחתכות' : '') : a.model?.miss ? 'בתכלת: הצלעות שנבדקות ולא נחתכות' : 'המישור החותך בוורוד';
   $('nbChapter').textContent = a.ch;
-  $('nbBadge').textContent = a.req ? 'חלק מהשרטוט להגשה' : 'עזר לימודי · לא להגשה';
+  $('nbBadge').textContent = a.req ? `להגשה · סעיף ${a.part}` : 'עזר לימודי · לא להגשה';
   $('nbBadge').className = 'badge ' + (a.req ? 'req' : 'aid');
   $('nbTitle').textContent = a.title;
   $('nbTool').textContent = 'כלי: ' + a.tool;
@@ -97,6 +125,9 @@ $('nbBw').onchange = e => { st.bw = e.target.checked; render(); };
 $('nbZoom').onchange = e => { st.zoom = e.target.value; render(); };
 $('nbJump').onchange = e => { const k = list().findIndex(x => x.ch === e.target.value); if (k >= 0) { st.i = k; render(); } };
 $('nbPath').onchange = e => { const cur = list()[st.i]; st.path = e.target.value; const k = list().indexOf(cur); st.i = k >= 0 ? k : Math.min(st.i, list().length - 1); render(); };
+$('nbRot').oninput = e => { st.rot = +e.target.value; $('nbRotVal').textContent = st.rot + '°'; render(); };
+$('nbRotReset').onclick = () => { st.rot = 0; $('nbRot').value = 0; $('nbRotVal').textContent = '0°'; render(); };
+$('nbFull').onclick = () => { st.path = 'main'; st.i = list().length - 1; st.aux = true; $('nbAux').checked = true; render(); };
 $('nbClean').onclick = () => { st.path = 'main'; st.i = list().length - 1; st.aux = false; $('nbAux').checked = false; render(); };
 addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName)) return;
@@ -104,6 +135,7 @@ addEventListener('keydown', e => {
 });
 const h = parseInt(location.hash.slice(1), 10);
 if (h > 0) st.i = Math.min(h - 1, list().length - 1);
+else if (q.get('part') === 'b') st.i = Math.max(0, list().findIndex(x => x.part === 'ב'));
 $('nbAux').checked = true;
 render();
 window.__nb = { st, nb, go };

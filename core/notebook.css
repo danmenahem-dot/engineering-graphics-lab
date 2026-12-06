@@ -37,8 +37,7 @@ summary { cursor: pointer; color: #8ec5ff; }
 .ln.dim { stroke-dasharray: 3 3; }
 .ln.sect { stroke: var(--trace); stroke-width: 3; } .ln.sect-dash { stroke: var(--trace); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .ln.plate { stroke: var(--plate); stroke-width: 3; }
-.hatch { fill: url(#hatch); stroke: none; } .hatchline { stroke: var(--plate); stroke-width: 1; }
-#nbSvg.bw .hatchline { stroke: #111; }
+.hatch { fill: url(#hatch); stroke: none; } .hatchline { stroke: var(--ink); stroke-width: 1; }
 .pt circle { fill: var(--ink); } .pt text, text.lab { fill: var(--ink); font-size: 15px; } text.lab { font-style: italic; }
 .pt-front circle { fill: var(--trace); } .pt-top circle { fill: var(--y); } .pt-plate circle { fill: var(--plate); } .pt-small circle { fill: var(--aux); }
 #nbSvg.bw circle { fill: #111 !important; }

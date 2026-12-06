@@ -55,7 +55,7 @@ function threeD(entry, stage) {
   const { m, shifted } = iso3D(entry, 1);
   const poly = (r, fill, stroke, dash = '') => `<path d="M ${r.map(p => m(p).map(n => n.toFixed(1)).join(' ')).join(' L ')} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" ${dash}/>`;
   let o = entry.solid.edges.map(e => L(m(e.a), m(e.b), 'hw6l')).join('');
-  o += `<path d="${entry.rings.map(r => 'M ' + r.map(p => m(p).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z').join(' ')}" fill="rgba(255,205,90,.4)" fill-rule="evenodd" stroke="#ffcd5a" stroke-width="2.4"/>`;
+  o += `<path d="${entry.rings.map(r => 'M ' + r.map(p => m(p).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z').join(' ')}" fill="url(#hw6Hatch)" fill-rule="evenodd" stroke="#ffcd5a" stroke-width="2.4"/>`;
   const plate = entry.rings.map(shifted);
   o += entry.rings[0].map((p, i) => L(m(p), m(plate[0][i]), 'hw6proj')).join('');
   o += plate.map((r, i) => poly(r, i ? 'rgba(10,15,30,.9)' : 'rgba(127,178,245,.22)', '#7fb2f5')).join('');
@@ -73,15 +73,15 @@ export function plateFigure(entry, stage, t = 1) {
     const { m, shifted } = iso3D(entry, 1), plate = entry.rings.map(shifted), e = ease(t);
     const pos = (q, ri, i) => { const a = m(plate[ri][i]), b = off(q.u, q.v); return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; };
     o += `<g opacity="${(e).toFixed(2)}">${base2D(entry, g, { points: false })}</g>`;
-    const path = ri => 'M ' + pts.filter(q => q.ring === ri).map((q, i) => pos(q, ri, i).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
-    o += `<path d="${path(0)} ${path(1)}" fill="rgba(127,178,245,.3)" fill-rule="evenodd" stroke="#7fb2f5" stroke-width="2.4"/>`;
+    const path = ri => { const rp = pts.filter(q => q.ring === ri); return rp.length ? 'M ' + rp.map((q, i) => pos(q, ri, i).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z' : ''; };
+    o += `<path d="${path(0)} ${path(1)}" fill="url(#hw6Hatch)" fill-rule="evenodd" stroke="#7fb2f5" stroke-width="2.4"/>`;
     const a = off(-1.3, 0), b = off(1.1, 0);
     o += `<g opacity="${e.toFixed(2)}">${L(a, b, 'hw6axis')}</g>`;
     o += T([870, 40], 'הלוח Π₄ מסתובב סביב ציר העזר עד שהוא על דף השרטוט (הנפשה סכמטית)', 'style="font-size:16px" text-anchor="end"');
   } else {
     o += base2D(entry, g, { points: stage !== 5 || true });
     if (stage === 1) {
-      const loop = r => 'M ' + r.map(q => tp(q.X, q.Y).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
+      const loop = r => !r.length ? '' : 'M ' + r.map(q => tp(q.X, q.Y).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
       o += `<path d="${loop(pts.slice(0, 4))} ${loop(pts.slice(4))}" fill="none" stroke="#ff9d5c" stroke-width="2" stroke-dasharray="6 4"/>`;
       o += L(along(stations[0].u), along(stations.at(-1).u), 'hw6trace');
       o += T([360, 520], 'בעל: צורה מעוותת (לא החתך האמיתי)', 'style="fill:#ff9d5c"') + T([360, 235], 'בחזית: קטע בלבד', 'style="fill:#ff9d5c"');
@@ -107,11 +107,11 @@ export function plateFigure(entry, stage, t = 1) {
       dot(off(P.u, P.v), String(P.n), '#6fcf97') + (twin ? dot(off(twin.u, twin.v), String(twin.n), '#6fcf97') : '');
     if (stage >= 11) for (const q of pts) o += L(off(q.u, 0), off(q.u, q.v), 'hw6depth') + dot(off(q.u, q.v), String(q.n), '#6fcf97');
     if (stage >= 12) {
-      const path = r => 'M ' + r.map(q => off(q.u, q.v).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
-      o += `<path d="${path(pts.slice(0, 4))} ${path(pts.slice(4))}" fill="${stage >= 13 ? 'rgba(255,205,90,.5)' : 'none'}" fill-rule="evenodd" stroke="#fff" stroke-width="2.4"/>`;
+      const path = r => !r.length ? '' : 'M ' + r.map(q => off(q.u, q.v).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
+      o += `<path d="${path(pts.slice(0, 4))} ${path(pts.slice(4))}" fill="${stage >= 13 ? 'url(#hw6Hatch)' : 'none'}" fill-rule="evenodd" stroke="#fff" stroke-width="2.4"/>`;
     }
   }
-  return `<svg class="hw6-ts" viewBox="0 0 900 720" role="img" aria-label="החלפת לוחות, שלב ${stage + 1}">${o}</svg>`;
+  return `<svg class="hw6-ts" viewBox="0 0 900 720" role="img" aria-label="החלפת לוחות, שלב ${stage + 1}"><defs><pattern id="hw6Hatch" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#e8edf3" stroke-width="1.1"/></pattern></defs>${o}</svg>`;
 }
 
 const S = (title, chapter, what, why, q, a, b, c, teach) => ({ chapter, title, what, why, law: 'true-size', q, options: [a, b, c], type: 'plate', teach });

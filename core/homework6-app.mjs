@@ -139,9 +139,9 @@ function planeFigure(entry) {
   const line = e => { const [a, b] = [m(e.a), m(e.b)]; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="given"/>`; };
   const poly = r => 'M ' + r.map(p => m(p).join(' ')).join(' L ') + ' Z';
   const w = 30 + (x1 - x0) * k + 30;
-  return `<svg class="l7-diagram" viewBox="0 0 ${Math.max(w, 460)} 300" role="img" aria-label="המישור החותך בתוך הפירמידה, במבט מרחבי">
+  return `<svg class="l7-diagram" viewBox="0 0 ${Math.max(w, 460)} 300" role="img" aria-label="המישור החותך בתוך הפירמידה, במבט מרחבי"><defs><pattern id="hw6HatchB" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#e8edf3" stroke-width="1.1"/></pattern></defs>
     ${entry.solid.edges.map(line).join('')}
-    <path d="${entry.rings.map(poly).join(' ')}" fill-rule="evenodd" fill="rgba(255,205,90,.35)" stroke="#ffcd5a" stroke-width="2.4"/>
+    <path d="${entry.rings.map(poly).join(' ')}" fill-rule="evenodd" fill="url(#hw6HatchB)" stroke="#ffcd5a" stroke-width="2.4"/>
     <text x="${Math.max(w, 460) / 2}" y="22" text-anchor="middle" style="font-size:15px;fill:#cfd6e6" direction="rtl">המישור החותך A–A (בצהוב) בתוך הפירמידה</text></svg>`;
 }
 
@@ -193,11 +193,11 @@ function trueSizeFigure(entry, stage) {
   if (stage >= 4) {
     const path = r => 'M ' + r.map(q => off(q.u, q.v).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
     const outer = pts.slice(0, 4), inner = pts.slice(4);
-    o += `<path d="${path(outer)} ${path(inner)}" fill="${stage >= 5 ? 'rgba(255,205,90,.5)' : 'none'}" fill-rule="evenodd" stroke="#fff" stroke-width="2.4"/>`;
+    o += `<path d="${path(outer)} ${path(inner)}" fill="${stage >= 5 ? 'url(#hw6HatchB)' : 'none'}" fill-rule="evenodd" stroke="#fff" stroke-width="2.4"/>`;
     o += `<text x="${off(0, -1.6)[0] - 20}" y="${off(0, -1.6)[1] + 38}" class="hw6t">A–A בגודל אמיתי</text>`;
   }
   const rows = pts.map(q => `<tr><td>${q.n}</td><td>${(q.u * f).toFixed(1)}</td><td>${(Math.abs(q.v) * f).toFixed(1)}</td></tr>`).join('');
-  return `<svg class="hw6-ts" viewBox="0 0 900 720" role="img" aria-label="בניית החתך בגודל אמיתי, שלב ${stage + 1}">${o}</svg>`;
+  return `<svg class="hw6-ts" viewBox="0 0 900 720" role="img" aria-label="בניית החתך בגודל אמיתי, שלב ${stage + 1}"><defs><pattern id="hw6HatchB" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#e8edf3" stroke-width="1.1"/></pattern></defs>${o}</svg>`;
 }
 function trueSizeSection(entry) {
   const f = 5, pts = entry.rings.flatMap(r => r), us = pts.map(p => toTrueSize(entry.cut, p)[0] / 24 * f);

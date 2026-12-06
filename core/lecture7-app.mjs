@@ -1,3 +1,4 @@
+import { notebookPanel, NB_LABELS } from '../topics/lecture7-notebook.mjs';
 import { edgeInfo, firstBlocker, lerp, VIEW_EYE } from './geometry.mjs';
 import { createScene } from './scene3d.mjs';
 import { lawCard, saveStageAnswer, stageRepair, installRuleLab } from './rule-lab.mjs';
@@ -180,6 +181,7 @@ function quiz(step, law) {
 const TEACH_LABELS = [['see', 'מה אני רואה בנתונים?'], ['sign', 'איזה סימן בשרטוט מעיד על המסקנה?'], ['unknown', 'מה אני עדיין לא יודע?'], ['law', 'איזה חוק מתאים?'],
   ['why', 'למה החוק מתקיים כאן?'], ['draw', 'מה לצייר עכשיו?'], ['check', 'איך בודקים את עצמי?'], ['similar', 'איך אזהה מצב דומה בתרגיל אחר?']];
 const teachPanel = t => `<details class="l7-teach" open><summary>שמונה שאלות על הפעולה</summary><dl>${TEACH_LABELS.map(([k, label]) => `<dt>${label}</dt><dd>${t[k]}</dd>`).join('')}</dl></details>`;
+const nbPanel = s => { const n = notebookPanel(s); return n ? `<details class="l7-teach" open><summary>מצב מחברת · כלי: ${n.tool}</summary><dl>${NB_LABELS.map(([k, label]) => `<dt>${label}</dt><dd>${n.how[k]}</dd>`).join('')}</dl></details>` : ''; };
 let unfoldFrame = 0;
 function playUnfold() {
   cancelAnimationFrame(unfoldFrame);
@@ -206,7 +208,7 @@ function render() {
   if (studied()) {
     area.innerHTML = head + (state.solved ? '<p class="fb ok">נכון. הפעולה הנוכחית הוצגה. עבור ל״הבא״ כשתסיים במחברת.</p>' : '') +
       `<p><strong>מה עושים</strong><br>${s.what}</p><p><strong>למה</strong><br>${s.why}</p>
-      ${s.teach ? teachPanel(s.teach) : ''}
+      ${s.teach ? teachPanel(s.teach) : nbPanel(s)}
       ${s.type === 'plate-bridge' ? '<p><button data-goto-plate>עבור ללשונית החלפת לוחות</button></p>' : ''}
       <p class="ref">[מרצה] הרצאה 7, שקופית ${entry.slide}. [השלמה] קווי עזר, שמות נקודות וסדר בנייה.</p>` + lawCard(law);
     if (s.type === 'plate' && state.index === 4) area.insertAdjacentHTML('beforeend', '<p><button id="l7Replay">נגן שוב את הסיבוב</button></p>');
