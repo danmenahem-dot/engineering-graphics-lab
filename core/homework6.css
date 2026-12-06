@@ -20,3 +20,4 @@
 .hw6-fig .l7-diagram{max-height:none}
 .hw6-open{display:inline-block;margin-top:6px;color:#a9cdfc}
 @media(max-width:700px){.hw6-given{grid-template-columns:1fr}}
+.hw6-pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hw6-pbar output{min-width:56px;text-align:center}.hw6-ptext h4{margin:4px 0}
