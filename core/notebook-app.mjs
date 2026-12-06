@@ -3,9 +3,9 @@ import { buildNotebook, SHEET } from '../topics/hw6-notebook.mjs';
 
 const nb = buildNotebook();
 const q = new URLSearchParams(location.search);
-const st = { path: q.get('path') === 'short' ? 'short' : 'full', i: 0, aux: true, bw: false, zoom: 'fit', key: 0 };
+const st = { path: q.get('path') === 'full' ? 'full' : 'main', i: 0, aux: true, bw: false, zoom: 'fit', key: 0 };
 const $ = id => document.getElementById(id);
-const list = () => st.path === 'short' ? nb.actions.filter(a => a.req) : nb.actions;
+const list = () => st.path === 'full' ? nb.actions : nb.actions.filter(a => a.req);
 const f = v => Math.round(v * 10) / 10;
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const ROLE = { x: 'rx', y: 'ry', z: 'rz' };
@@ -55,11 +55,23 @@ function sheet() {
   return s + '</svg>';
 }
 
+function modelSvg(a) {
+  const yaw = +$('nbYaw').value * Math.PI / 180, pit = 24 * Math.PI / 180, K = 50, hit = new Set(a.model?.hit), miss = new Set(a.model?.miss);
+  const pr = ([x, y, z]) => { const X = x * Math.cos(yaw) - y * Math.sin(yaw), Y = x * Math.sin(yaw) + y * Math.cos(yaw); return [f(X * K), f(-(z * Math.cos(pit) + Y * Math.sin(pit)) * K)]; };
+  const pts = ps => ps.map(p => pr(p).join(',')).join(' ');
+  let s = '<svg viewBox="-120 -150 240 200" xmlns="http://www.w3.org/2000/svg" class="model">';
+  s += nb.model.rings.map((r, i) => `<polygon class="ring${i}" points="${pts(r)}"/>`).join('');
+  for (const e of nb.model.edges) { const [p, q] = [pr(e.a), pr(e.b)]; s += `<line class="${hit.has(e.id) ? 'mh' : miss.has(e.id) ? 'mm' : 'me'}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`; }
+  return s + '</svg>';
+}
+
 function render() {
   const acts = list(), a = acts[st.i], n = acts.length;
   $('nbSheetWrap').innerHTML = sheet();
+  $('nbModel').innerHTML = modelSvg(a);
+  $('nbModelCap').textContent = a.model?.hit ? 'מודגשות (כתום): הצלעות שהמישור חותך כאן' + (a.model.miss ? ' · בתכלת: לא נחתכות' : '') : a.model?.miss ? 'בתכלת: הצלעות שנבדקות ולא נחתכות' : 'המישור החותך בוורוד';
   $('nbChapter').textContent = a.ch;
-  $('nbBadge').textContent = a.req ? 'נדרש להגשה' : 'עזר לימודי';
+  $('nbBadge').textContent = a.req ? 'חלק מהשרטוט להגשה' : 'עזר לימודי · לא להגשה';
   $('nbBadge').className = 'badge ' + (a.req ? 'req' : 'aid');
   $('nbTitle').textContent = a.title;
   $('nbTool').textContent = 'כלי: ' + a.tool;
@@ -79,12 +91,13 @@ const go = d => { st.i = Math.max(0, Math.min(list().length - 1, st.i + d)); ren
 $('nbNext').onclick = () => go(1);
 $('nbPrev').onclick = () => go(-1);
 $('nbReplay').onclick = render;
+$('nbYaw').oninput = () => $('nbModel').innerHTML = modelSvg(list()[st.i]);
 $('nbAux').onchange = e => { st.aux = e.target.checked; render(); };
 $('nbBw').onchange = e => { st.bw = e.target.checked; render(); };
 $('nbZoom').onchange = e => { st.zoom = e.target.value; render(); };
 $('nbJump').onchange = e => { const k = list().findIndex(x => x.ch === e.target.value); if (k >= 0) { st.i = k; render(); } };
 $('nbPath').onchange = e => { const cur = list()[st.i]; st.path = e.target.value; const k = list().indexOf(cur); st.i = k >= 0 ? k : Math.min(st.i, list().length - 1); render(); };
-$('nbClean').onclick = () => { st.path = 'short'; st.i = list().length - 1; st.aux = false; $('nbAux').checked = false; render(); };
+$('nbClean').onclick = () => { st.path = 'main'; st.i = list().length - 1; st.aux = false; $('nbAux').checked = false; render(); };
 addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft' || e.key === 'n') go(1); else if (e.key === 'ArrowRight' || e.key === 'p') go(-1);
