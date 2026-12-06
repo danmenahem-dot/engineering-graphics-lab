@@ -145,6 +145,84 @@ function planeFigure(entry) {
     <text x="${Math.max(w, 460) / 2}" y="22" text-anchor="middle" style="font-size:15px;fill:#cfd6e6" direction="rtl">המישור החותך A–A (בצהוב) בתוך הפירמידה</text></svg>`;
 }
 
+
+// Large, hand-drawable construction of the true-size section A–A, stage by stage.
+const TS_STAGES = [
+  ['הנתון: חזית, על ועקבת A–A', 'בחזית A–A היא קו נטוי. הנקודות שבהן הקו פוגש את צלעות הפירמידה ואת דפנות הכיס הן נקודות החתך. בחזית נראות רק ארבע תחנות, כי בכל תחנה מתלכדות שתי נקודות: אחת מלפנים ואחת מאחור.'],
+  ['ציר עזר מקביל ל־A–A', 'מרחיקים מהעקבה, במקום פנוי בדף, קו דק מקביל לה. זהו ציר העזר. הוא מייצג את מישור הסימטריה של הגוף (עומק y = 0).'],
+  ['קווי הטלה ניצבים לעקבה', 'מכל תחנה על העקבה מעבירים קו דק שניצב לעקבה, עד מעבר לציר העזר. המיקום לאורך העקבה כבר אמיתי: כל מרחק שנמדד לאורך A–A בחזית הוא אורך אמיתי, כי כיוון העקבה מקביל ללוח החזית.'],
+  ['מעתיקים עומקים מהעל', 'מהעל קוראים את העומק y של כל נקודה, ממרכז הגוף (הקו האמצעי). על כל קו ניצב מודדים מציר העזר את העומק הזה, פעם לכל כיוון (+y ו־−y). כל תחנה נותנת שתי נקודות, כי בחזית התחנה מכסה שתי נקודות.'],
+  ['מחברים לפי פאות', 'מחברים את ארבע נקודות המעטפת לטרפז (החיצוני), ואת ארבע נקודות הכיס למלבן (הפנימי). כל קו מחבר שתי נקודות של אותה פאה.'],
+  ['קווקוו ובדיקה', 'מקווקוו רק את החומר: בין הטרפז למלבן. הכיס נשאר ריק. בודקים שהעומקים סימטריים משני צדי ציר העזר.'],
+];
+function trueSizeFigure(entry, stage) {
+  const K = 88, X0 = 190, Z0 = 330, f = 5;
+  const cut = entry.cut, pts = entry.rings.flatMap((r, ri) => r.map((p, i) => ({ n: ri * 4 + i + 1, X: (p[0] - 25) / 24, Y: (p[1] - 25) / 24, Z: p[2] / 24, p })));
+  pts.forEach(q => { [q.u, q.v] = toTrueSize(cut, q.p).map(v => v / 24); });
+  const fp = (X, Z) => [X0 + X * K, Z0 - Z * K], tp = (X, Y) => [X0 + X * K, 590 + Y * K];
+  const tx = cut.u[0], tz = cut.u[2], tn = Math.hypot(tx, tz), ux = tx / tn, uz = tz / tn;
+  const zc = (cut.origin[2]) / 24, T0 = fp(0, zc), tdir = [ux, -uz], nrm = [uz, ux];
+  const along = u => [T0[0] + tdir[0] * u * K, T0[1] + tdir[1] * u * K];
+  const D = 4.4, off = (u, v) => { const a = along(u); return [a[0] + nrm[0] * (D + v) * K, a[1] + nrm[1] * (D + v) * K]; };
+  const L = (a, b, c, extra = '') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" class="${c}" ${extra}/>`;
+  const dot = (p, label, c = '#ffcd5a') => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${c}"/><text x="${(p[0] + 7).toFixed(1)}" y="${(p[1] - 6).toFixed(1)}" class="hw6t">${label}</text>`;
+  let o = `<defs><pattern id="hw6h" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#b4b9b2" stroke-width="1.2"/></pattern></defs>`;
+  const base = [[-1, 0], [1, 0]], apex = [0, 2.4], pk = .32, ph = 1.35;
+  o += `<g class="hw6s">` + L(fp(-1, 0), fp(1, 0), 'hw6l') + L(fp(-1, 0), fp(...apex), 'hw6l') + L(fp(1, 0), fp(...apex), 'hw6l') +
+    [[-pk, 0, -pk, ph], [pk, 0, pk, ph], [-pk, ph, pk, ph]].map(([a, b, c, d]) => L(fp(a, b), fp(c, d), 'hw6l hw6d')).join('') + `</g>`;
+  o += `<text x="${X0 - 40}" y="${Z0 - 235}" class="hw6t">חזית Π₂</text><text x="${X0 - 40}" y="${478}" class="hw6t">על Π₁</text>`;
+  o += [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1], [-1, -1, 1, 1], [-1, 1, 1, -1]].map(([a, b, c, d]) => L(tp(a, b), tp(c, d), 'hw6l')).join('') +
+    [[-pk, -pk, pk, -pk], [pk, -pk, pk, pk], [pk, pk, -pk, pk], [-pk, pk, -pk, -pk]].map(([a, b, c, d]) => L(tp(a, b), tp(c, d), 'hw6l hw6d')).join('');
+  const t1 = along(-1.35), t2 = along(1.35);
+  o += L(t1, t2, 'hw6trace') + `<text x="${t2[0] + 6}" y="${t2[1]}" class="hw6t" style="fill:#ff7ab6">A–A</text>`;
+  const stations = [...new Map(pts.map(q => [q.u.toFixed(3), q])).values()].sort((a, b) => a.u - b.u);
+  for (const q of stations) o += dot(fp(q.X, q.Z), pts.filter(r => Math.abs(r.u - q.u) < 1e-3).map(r => r.n + '₂').join('='), '#ffcd5a');
+  for (const q of pts) o += dot(tp(q.X, q.Y), `${q.n}₁`, '#7fb2f5');
+  if (stage >= 1) {
+    const a = off(-1.3, 0), b = off(1.1, 0);
+    o += L(a, b, 'hw6axis') + `<text x="${a[0] - 20}" y="${a[1] + 22}" class="hw6t">ציר עזר ∥ A–A (y = 0)</text>`;
+  }
+  if (stage >= 2) for (const q of stations) o += L(along(q.u), off(q.u, 1.35), 'hw6proj');
+  if (stage >= 3) {
+    for (const q of pts) {
+      const P = off(q.u, q.v);
+      o += L(off(q.u, 0), P, 'hw6depth') + dot(P, String(q.n), '#6fcf97');
+    }
+    o += pts.slice(0, 4).map(q => L(tp(q.X, 0), tp(q.X, q.Y), 'hw6depth')).join('');
+  }
+  if (stage >= 4) {
+    const path = r => 'M ' + r.map(q => off(q.u, q.v).map(n => n.toFixed(1)).join(' ')).join(' L ') + ' Z';
+    const outer = pts.slice(0, 4), inner = pts.slice(4);
+    o += `<path d="${path(outer)} ${path(inner)}" fill="${stage >= 5 ? 'rgba(255,205,90,.5)' : 'none'}" fill-rule="evenodd" stroke="#fff" stroke-width="2.4"/>`;
+    o += `<text x="${off(0, -1.6)[0] - 20}" y="${off(0, -1.6)[1] + 38}" class="hw6t">A–A בגודל אמיתי</text>`;
+  }
+  const rows = pts.map(q => `<tr><td>${q.n}</td><td>${(q.u * f).toFixed(1)}</td><td>${(Math.abs(q.v) * f).toFixed(1)}</td></tr>`).join('');
+  return `<svg class="hw6-ts" viewBox="0 0 900 720" role="img" aria-label="בניית החתך בגודל אמיתי, שלב ${stage + 1}">${o}</svg>`;
+}
+function trueSizeSection(entry) {
+  const f = 5, pts = entry.rings.flatMap(r => r), us = pts.map(p => toTrueSize(entry.cut, p)[0] / 24 * f);
+  return `<section class="hw6-stage" id="hw6TS"><h3>החתך בגודל אמיתי: שרטוט מלא צעד אחר צעד</h3>
+    <p>במטלה אין מידות. כדי שתוכלו לשרטט בדף, קבעתי שצלע הבסיס שווה ל־10 יחידות (למשל 10 משבצות), וכל המידות שנמדדו מהשרטוט במטלה מוצגות ביחס לכך. [השלמה] הפרופורציות נקראו מהאיור: גובה הפירמידה כ־12, צלע הכיס כ־3.3 וגובה הכיס כ־6.8.</p>
+    <div class="hw6-pbar"><button data-ts="prev">‹ הקודם</button><output></output><button data-ts="next">הבא ›</button></div>
+    <div class="hw6-fig"></div><div class="hw6-ptext"></div>
+    <p class="hw6-q">אורך החתך לאורך A–A, מהנקודה השמאלית ביותר עד הימנית ביותר: ${(Math.max(...us) - Math.min(...us)).toFixed(1)} יחידות.</p>
+    <table class="hw6-table"><tr><th>נקודה</th><th>מיקום לאורך A–A (u)</th><th>עומק |y| מהעל</th></tr>${
+      entry.rings.flatMap(r => r).map((p, i) => { const [u, v] = toTrueSize(entry.cut, p); return `<tr><td>${i + 1}</td><td>${(u / 24 * f).toFixed(1)}</td><td>${(Math.abs(v) / 24 * f).toFixed(1)}</td></tr>`; }).join('')}</table>
+    <p class="ref">u נמדד מנקודת המפגש של A–A עם ציר הסימטריה של הפירמידה. y נמדד מהקו האמצעי של מבט העל.</p></section>`;
+}
+function wireTrueSize(entry) {
+  const root = $('#hw6TS'); if (!root) return;
+  let i = 0;
+  const draw = () => {
+    root.querySelector('.hw6-fig').innerHTML = trueSizeFigure(entry, i);
+    root.querySelector('output').textContent = `שלב ${i + 1} מתוך ${TS_STAGES.length}`;
+    root.querySelector('.hw6-ptext').innerHTML = `<h4>${TS_STAGES[i][0]}</h4><p>${TS_STAGES[i][1]}</p>`;
+  };
+  root.querySelector('[data-ts=prev]').onclick = () => { i = Math.max(0, i - 1); draw(); };
+  root.querySelector('[data-ts=next]').onclick = () => { i = Math.min(TS_STAGES.length - 1, i + 1); draw(); };
+  draw();
+}
+
 function figures(entry) {
   const mk = iso => `<div class="hw6-fig">${lectureDrawing(entry, frame(iso))}</div>`;
   return entry.kind === 'cut' ? `<h3>השרטוט המושלם</h3>${mk(false)}` :
@@ -167,6 +245,7 @@ function show(id) {
       <p>עברו על הצעדים עם החצים. בכל צעד רואים איזה קו או נקודה נוספו, ומתחת מה מציירים ולמה.
       ${entry.kind === 'cut' ? '' : '<button id="hw6PartP" aria-pressed="true">שלושה מבטים</button> <button id="hw6PartI" aria-pressed="false">איזומטריה</button>'}</p>
       ${playerHTML('hw6Player')}</section>
+    ${entry.kind === 'cut' ? trueSizeSection(entry) : ''}
     ${stages.join('')}<section class="hw6-stage" id="hw6Final"><h3>בדיקה מול הפתרון</h3><p>רק אחרי שסיימתם בדף.</p>
     <button id="hw6Reveal">הצג את השרטוט המושלם</button><div id="hw6Figs" hidden>${figures(entry)}</div></section></div>`;
   for (const box of document.querySelectorAll('[data-hints]')) {
@@ -180,6 +259,7 @@ function show(id) {
   }
   const setPlayer = iso => wirePlayer($('#hw6Player'), entry, iso ? entry.iso.steps : entry.steps, iso);
   setPlayer(false);
+  wireTrueSize(entry);
   if ($('#hw6PartI')) {
     $('#hw6PartP').onclick = () => { setPlayer(false); $('#hw6PartP').setAttribute('aria-pressed', true); $('#hw6PartI').setAttribute('aria-pressed', false); };
     $('#hw6PartI').onclick = () => { setPlayer(true); $('#hw6PartI').setAttribute('aria-pressed', true); $('#hw6PartP').setAttribute('aria-pressed', false); };
