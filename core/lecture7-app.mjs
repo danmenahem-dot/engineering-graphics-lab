@@ -3,7 +3,7 @@ import { createScene } from './scene3d.mjs';
 import { lawCard, saveStageAnswer, stageRepair, installRuleLab } from './rule-lab.mjs';
 import { LAWS } from '../topics/geometry-laws.mjs';
 import { ruleQuiz } from '../topics/rule-questions.mjs';
-import { ITEMS, lectureEntry, METHOD, NAMES } from '../topics/lecture7-data.mjs';
+import { ITEMS, lectureEntry, METHOD, METHOD_CUT, NAMES } from '../topics/lecture7-data.mjs';
 import { plane, sectionRings } from '../topics/lecture7-sections.mjs';
 import { actualFold, displayedLines, lectureDrawing } from './lecture7-drawing.mjs';
 
@@ -34,13 +34,12 @@ const facesCenter = points => [0, 1, 2].map(i => {
   return (Math.max(...station) + Math.min(...station)) / 2;
 });
 
-for (const [slide, title] of [[10, '10 · השלמת שלושה היטלים'], [11, '11 · מבט חתך וחתך'], [12, '12 · קו חיתוך וגודל אמיתי'], [13, '13 · תרגיל בית']]) {
+for (const [slide, title] of [[10, '10 · השלמת שלושה היטלים · תרגיל בית 6, שאלה 2'], [11, '11 · מבט חתך וחתך'], [12, '12 · קו חיתוך וגודל אמיתי'], [13, '13 · תרגיל בית 6, שאלה 1']]) {
   const group = document.createElement('optgroup');
   group.label = title;
   for (const item of ITEMS.filter(row => row.slide === slide)) group.append(new Option(item.title, item.id));
   $('#l7Exercise').append(group);
 }
-$('#l7MethodList').innerHTML = METHOD.map(([title, body]) => `<li><strong>${title}</strong><br>${body}</li>`).join('');
 $('#l7Method').onclick = () => $('#l7MethodDialog').showModal();
 $('#l7CloseMethod').onclick = () => $('#l7MethodDialog').close();
 
@@ -77,6 +76,9 @@ function selectEntry(id) {
   $('#l7ClipFlip').hidden = true;
   $('#l7SliceLabel').hidden = true;
   $('#l7Section').setAttribute('aria-pressed', 'false');
+  const cutting = entry.kind === 'cut';
+  $('#l7MethodTitle').textContent = cutting ? 'מעקבת A–A לחתך בגודל אמיתי' : 'משרטוט חסר לשרטוט במחברת';
+  $('#l7MethodList').innerHTML = (cutting ? METHOD_CUT : METHOD).map(([title, body]) => `<li><strong>${title}</strong><br>${body}</li>`).join('');
   const { solid } = entry;
   try {
     model = createScene(modelRoot, solid, { foldedSheet: true, omitOrigin: true, sections: true,

@@ -94,3 +94,6 @@
   .l7-diagram{max-height:none}
 }
 @media(prefers-reduced-motion:reduce){.l7-diagram *{animation:none!important}}
+
+.l7-diagram .l7-box{stroke:#8a96b0;stroke-width:1;stroke-dasharray:3 4;opacity:.85}
+.l7-diagram .l7-tick{stroke-width:2.4;stroke-dasharray:none}

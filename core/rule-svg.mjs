@@ -30,7 +30,7 @@ function miterSvg({ depth, angle, out, z, x }) {
 
 export function shapeSvg(data, view, pose, rule) {
   const show = item => !item.views || item.views.includes(view);
-  const project = view === 'space' ? camera(pose) : VIEWS[view];
+  const project = view === 'space' ? camera(pose) : view === 'aux' ? ([x, y]) => [x, -y] : VIEWS[view];
   const scene = [...data.faces.flatMap(f => f.v), ...data.lines.flatMap(l => [l.a, l.b]), ...data.points.map(p => p.p)];
   const extent = view === 'space'
     ? [[-14, -14, -12], [124, 100, 98]]
@@ -60,7 +60,7 @@ export function shapeSvg(data, view, pose, rule) {
       for (const side of [-.45, .45]) svg += stroke(b, [b[0] + 9 * Math.cos(angle + side), b[1] + 9 * Math.sin(angle + side)], 'arrow');
     }
   }
-  const suffix = { top: '₁', front: '₂', side: '₃', space: '' }[view];
+  const suffix = { top: '₁', front: '₂', side: '₃', space: '', aux: '' }[view];
   const stations = new Map();
   const hasExactFold = rule.demo === 'fold' && view === 'space' && Math.abs(pose.el) < .01 && Math.abs(pose.az) < .01;
   for (const p of data.points.filter(show)) {
@@ -80,5 +80,6 @@ export function experimentViews(data, rule, pose) {
   const usePose = data.eye && !pose.manual ? data.eye : { ...pose, scale: data.eye?.scale };
   const render = (id, title, extra = '') => `<figure class="${extra}" data-rule-view="${id}"><figcaption>${title}</figcaption>${id === 'miter' ? miterSvg(data.miter) : shapeSvg(data, id, usePose, rule)}</figure>`;
   return render('space', 'תלת־ממד') + render('front', 'Π₂ · חזית') + render('top', data.plane ? 'מבט ניצב לחתך' : 'Π₁ · על') +
-    render('side', 'Π₃ · צד') + (data.miter ? render('miter', 'פריסה · קו העזר ימינה ולמטה', 'rule-wide') : '');
+    render('side', 'Π₃ · צד') + (data.miter ? render('miter', 'פריסה · קו העזר ימינה ולמטה', 'rule-wide') : '') +
+    (data.aux ? `<figure class="rule-wide" data-rule-view="aux"><figcaption>מבט עזר ניצב לעקבה · גודל אמיתי</figcaption>${shapeSvg({ faces: [], ...data.aux }, 'aux', usePose, rule)}</figure>` : '');
 }

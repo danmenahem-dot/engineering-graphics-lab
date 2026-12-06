@@ -148,6 +148,26 @@ function renderIso(entry, L, previous, active, waiting, all, hidden, points, foc
     svg += stroke([A[0]-18,A[1]],[A[0]+50,A[1]],'proto0') + txt([A[0]+62,A[1]+4],'0°','deg') +
       txt([475,301],'120° בין הקרניים החיוביות','dim');
   }
+  const strat = ['iso-dims','iso-box','iso-ticks'];
+  const seenStrat = [...previous, ...active ? [active] : []].filter(s => strat.includes(s.type));
+  if (!all && seenStrat.length) {
+    const corners = [0,1].flatMap(i => [0,1].flatMap(j => [0,1].map(k => [i*w, j*d, k*h])));
+    for (const a of corners) for (const b of corners) {
+      const diff = [0,1,2].filter(i => a[i] !== b[i]);
+      if (diff.length === 1 && a[diff[0]] < b[diff[0]]) svg += stroke(map(a), map(b), 'fold-guide l7-box');
+    }
+    if (active && ['iso-dims','iso-box'].includes(active.type)) {
+      const lab = (p, t) => { const q = map(p); svg += txt([q[0]+8,q[1]-8], t, 'deg'); };
+      const u = active.unit ?? 1, f = v => +(v / u).toFixed(2);
+      lab([w/2,0,0], 'W = ' + f(w)); lab([0,d/2,0], 'D = ' + f(d)); lab([0,0,h/2], 'H = ' + f(h));
+    }
+    const stopsStep = [...seenStrat].reverse().find(s => s.stops);
+    if (stopsStep && (active?.type === 'iso-ticks' || previous.some(s => s.type === 'iso-ticks'))) {
+      const tick = (axis, v) => { const p = [0,0,0]; p[axis] = v * (stopsStep.unit ?? 1); const q = map(p), e = [...p]; e[0] += axis === 2 ? w*.04 : 0; e[2] += axis === 2 ? 0 : -h*.04;
+        svg += stroke(q, map(e), `l7-tick fold-${axisColor[axis]}`) + txt([map(e)[0]-4, map(e)[1]+13], String(v), 'deg'); };
+      for (const axis of [0,1,2]) for (const v of stopsStep.stops[axis]) tick(axis, v);
+    }
+  }
   const prior = new Set(previous.flatMap(s => s.isoEdge ? [s.isoEdge] : []));
   for (const [id, segments] of entry.iso.spans) for (const r of segments) {
     const fresh = active?.isoEdge === id;

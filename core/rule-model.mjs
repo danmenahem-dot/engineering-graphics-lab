@@ -23,7 +23,7 @@ export function diagram(rule, value, planeView = 'top', edge = null) {
   };
   const rays = (p, ends = [[p[0], p[1], 0], [p[0], 95, p[2]], [100, p[1], p[2]]]) =>
     ends.forEach(q => line(p, q, 'guide', ['space']));
-  let readout, miter, eye, plane;
+  let readout, miter, eye, plane, aux;
   const base = [15, 23, 22];
   const a = edge ? [edge.delta[0] < 0 ? 70 : 18, 23, edge.delta[2] < 0 ? 72 : 23] : base;
   switch (rule.demo) {
@@ -167,8 +167,30 @@ export function diagram(rule, value, planeView = 'top', edge = null) {
       readout = height > 38 ? `z = ${height} · החתך עובר בחלל. מופיע גבול פנימי.` : `z = ${height} · במפלס החתך נשאר חומר בכל המלבן.`;
       break;
     }
+    case 'cut': {
+      // Square pyramid cut by a plane perpendicular to Π₂. The slider tilts the trace about (50, z0).
+      const apex = [50, 45, 80], base = [[20, 15, 0], [80, 15, 0], [80, 75, 0], [20, 75, 0]];
+      const slope = Math.tan(rad(value)), z0 = 30, dir = [Math.cos(rad(value)), Math.sin(rad(value))];
+      const ring = base.map(b => lerp(b, apex, (z0 + (b[0] - 50) * slope) / (80 - (50 - b[0]) * slope)));
+      const loop = (v, draw) => v.forEach((p, i) => draw(p, v[(i + 1) % v.length]));
+      const area = v => Math.abs(v.reduce((sum, [x, y], i) => sum + x * v[(i + 1) % v.length][1] - y * v[(i + 1) % v.length][0], 0)) / 2;
+      loop(base, (p, q) => line(p, q, 'edge'));
+      base.forEach(p => line(p, apex, 'edge'));
+      face(ring, 'cut', ['space', 'top', 'side']);
+      loop(ring, (p, q) => line(p, q, 'object', ['space', 'top', 'side']));
+      line([15, 0, z0 - 35 * slope], [90, 0, z0 + 40 * slope], 'ray', ['front']);
+      ring.forEach((p, i) => points.push(point(p, String(i + 1))));
+      // Auxiliary view: station along the trace from Π₂, depth y from Π₁.
+      const flat = ring.map(p => [50 + (p[0] - 50) * dir[0] + (p[2] - z0) * dir[1], p[1], 0]);
+      if (rule.id === 'true-size') {
+        aux = { lines: [], points: flat.map((p, i) => point(p, String(i + 1))) };
+        loop(flat, (a, b) => aux.lines.push({ a, b, style: 'object' }));
+        readout = `נטייה ${value}° · קטע 1–2: ${n(length(ring[0].slice(0, 2), ring[1].slice(0, 2)))} ב־Π₁, ${n(length(flat[0], flat[1]))} בגודל אמיתי · שטח: ${n(area(ring))} ב־Π₁, ${n(area(flat))} בגודל אמיתי`;
+      } else readout = `נקודה 2: ב־Π₂ קוראים x = ${n(ring[1][0])} ו־z = ${n(ring[1][2])}. על הצלע שלה ב־Π₁ מתקבל y = ${n(ring[1][1])}. נקודה 3 מתלכדת איתה בחזית, ושם y = ${n(ring[2][1])}`;
+      break;
+    }
   }
-  return { lines, faces, points, readout, miter, eye, plane };
+  return { lines, faces, points, readout, miter, eye, plane, aux };
 }
 
 export function experimentControl(rule) {
@@ -179,7 +201,7 @@ export function experimentControl(rule) {
     ambiguity: ['התאמה בין עומקים לגבהים', 0, 100, 100], visibility: ['גובה הדופן הקרובה', 5, 89],
     overlap: ['הגבהת הקצה האחורי', 0, 90], iso: ['צד ההסתכלות K', 0, 100, 100],
     build: ['התקדמות לאורך המסלול', 0, 100], scale: ['היטל מדויק או שרטוט באורכי צירים מלאים', 0, 100, 100],
-    section: ['גובה מישור החתך', 1, 87],
+    section: ['גובה מישור החתך', 1, 87], cut: ['נטיית מישור החיתוך A–A', 0, 40],
   };
   return details[rule.demo];
 }
