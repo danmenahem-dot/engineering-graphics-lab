@@ -116,9 +116,49 @@ function knownStation(item, p, target) {
   },0);
 }
 
+
+// Table of stations (grid values) per axis and the given views that show a line there. A gap marks a view that still lacks a line (or carries it only as a point/coincident edge).
+export function stationTable(item) {
+  const axisViews = [['front', 'top'], ['top', 'side'], ['front', 'side']], axisName = ['x · רוחב', 'y · עומק', 'z · גובה'];
+  return axisViews.map((views, axis) => ({
+    axis, name: axisName[axis],
+    rows: item.stops[axis].map(stop => ({
+      stop, views: Object.fromEntries(views.map(v => {
+        const p0 = [0, 0, 0], p1 = [0, 0, 0]; p0[axis] = stop; p1[axis] = stop + 1;
+        const q0 = ON_PAGE[v](p0), q1 = ON_PAGE[v](p1), j = q0.findIndex((x, i) => Math.abs(x - q1[i]) > 1e-9);
+        return [v, dataLines(item.views[v]).some(l => l.some(pt => Math.abs(pt[j] - q0[j]) < 1e-6))];
+      })),
+    })),
+  }));
+}
+
+
+// For each view: how the spatial edges of the solid show up. Edges are not one line each: some collapse to a point, some coincide, some are dashed.
+export function edgeClasses(solid) {
+  const proj = projector(solid), out = {};
+  for (const view of ['front', 'top', 'side']) {
+    const c = { total: solid.edges.length, point: 0, visible: 0, hidden: 0, merged: 0, lines: 0 }, seen = new Set();
+    for (const e of solid.edges) {
+      const a = proj[view](e.a), b = proj[view](e.b);
+      if (dist(a, b) < near) { c.point++; continue; }
+      const key = [a, b].map(q => q.map(v => v.toFixed(3)).join(',')).sort().join('|');
+      if (seen.has(key)) { c.merged++; continue; }
+      seen.add(key); c.lines++;
+      if (runs(solid, e, VIEW_EYE[view]).some(r => r.vis)) c.visible++; else c.hidden++;
+    }
+    out[view] = c;
+  }
+  return out;
+}
+
 function blockProjectionPlan(item, viewLines, registry) {
   const steps = [action('קריאת הנתון', 'מה חֲסֵר בשרטוט?', item.clue, item.infer, 'coordinates',
     'לפני השלמה, מה תבדוק?', 'אילו פינות ופאות חוזרות באותן תחנות במבטים הנתונים', 'איזה קו אפשר להאריך לפי העין', 'רק את מבט החזית')];
+  const table = stationTable(item), gaps = table.flatMap(t => t.rows.flatMap(r => Object.entries(r.views).filter(([, ok]) => !ok).map(([v]) => `${t.name.split(' ')[0]}=${r.stop} ב${NAMES[v]}`)));
+  steps.push(action('קריאת הנתון', 'טבלת תחנות: מה מופיע בכל מבט?', `לכל ציר רושמים את התחנות שבהן יש קו בשני המבטים שחולקים אותו: ${table.map(t => `${t.name.split(' ')[0]}: ${t.rows.map(r => r.stop).join(', ')}`).join(' · ')}. ${gaps.length ? `תחנה שאין בה קו במבט הנתון: ${gaps.join(', ')}. שם בודקים אם חסר קו, או אם הקצה נראה בו רק כנקודה או כקו מתלכד.` : 'כל התחנות מופיעות במבטים הנתונים, ולכן חסרים קווים מסוג אחר, בתוך הפאות.'}`,
+    'תחנה היא ערך של ציר שבו מתחיל או נגמר משהו. אם ערך מופיע במבט אחד ולא בשני שחולק איתו את הציר, או שחסר קו, או שהקצה מוסתר או מתלכד. אי אפשר להסיק מההפרש לבדו איזה קו חסר, רק איפה לחפש.',
+    'coordinates', 'מה עושים כשתחנה מופיעה במבט אחד ולא בשני?', 'בודקים אם חסר קו או שהקצה מתלכד, מוסתר או נראה כנקודה', 'מוסיפים קו בכל מבט', 'מתעלמים מהתחנה',
+    { type: 'diagnose', view: 'front', teach: { see: 'תחנות על כל ציר במבטים הנתונים.', sign: 'ערך שמופיע במבט אחד בלבד.', unknown: 'האם זה קו חסר, קצה מתלכד או קצה מוסתר.', law: 'שני מבטים חולקים ציר ולכן תחנותיהם זהות.', why: 'אותה פינה נמצאת באותו x בחזית ובעל, ובאותו z בחזית ובצד.', draw: 'מסמנים את התחנה החסרה ובודקים באיזה צלע היא נוצרת.', check: 'כל תחנה מופיעה בשני המבטים שחולקים את הציר, כקו או כמקום שאפשר להסביר.', similar: 'בכל תרגיל כותבים טבלת תחנות לפני שמשלימים קווים.' } }));
   const projectAxes = { front: [[0, 'top'], [2, 'side']], top: [[0, 'front'], [1, 'side']], side: [[1, 'top'], [2, 'front']] };
   for (const view of ['top', 'front', 'side']) {
     const chapter = `השלמת ${NAMES[view]} · ${LABELS[view]}`, placed = new Set();
@@ -175,6 +215,16 @@ function blockProjectionPlan(item, viewLines, registry) {
         { ...own, type: 'stroke', stroke: r }));
     }
   }
+  const ec = edgeClasses(item.solid);
+  steps.push(action('בדיקה', 'כל צלע במרחב: קו גלוי, מקווקו, מתלכד או נקודה', `במודל ${item.solid.edges.length} צלעות, אבל אין קו נפרד לכל צלע בכל מבט. ${['front', 'top', 'side'].map(v => `${NAMES[v]}: ${ec[v].lines} קווים שונים (${ec[v].visible} גלויים, ${ec[v].hidden} מקווקווים)${ec[v].point ? `, ${ec[v].point} צלעות נראות כנקודה` : ''}${ec[v].merged ? `, ${ec[v].merged} צלעות מתלכדות עם צלע אחרת` : ''}`).join(' · ')}.`,
+    'צלע המקבילה לכיוון ההסתכלות נראית כנקודה. שתי צלעות שנמצאות זו מאחורי זו נראות כקו אחד, והמוסתרת ביניהן אינה מצוירת מעבר לגלויה. לכן סופרים קווים בהיטל, לא צלעות במרחב.',
+    'overlap', 'צלע במרחב אינה מופיעה כקו נפרד במבט מסוים. מה זה אומר?', 'היא נראית כנקודה או מתלכדת עם צלע אחרת במבט הזה', 'השרטוט חסר קו', 'הגוף אינו קיים',
+    { type: 'diagnose', view: 'front', teach: { see: 'ספירה של קווים בכל מבט.', sign: 'מספר הקווים קטן ממספר הצלעות.', unknown: 'אילו צלעות נעלמו ולמה.', law: 'היטל של קטע מקביל לקרני ההטלה הוא נקודה, וקטעים על אותה קרן מתלכדים.', why: 'כל נקודה על קרן אחת מקבלת אותו היטל.', draw: 'לא מוסיפים קו לצלע שמופיעה כנקודה או מתלכדת.', check: 'לכל צלע במרחב אפשר לומר איך היא נראית בכל אחד משלושת המבטים.', similar: 'בכל השלמת מבט: לא לדרוש קו נפרד לכל צלע.' } }));
+  const alt = item.alternatives ?? 1;
+  steps.push(action('בדיקה', 'האם הנתונים קובעים גוף אחד?', alt > 1 ? `שני המבטים הנתונים והמבט המשלים מתאימים ל־${alt} גופים שונים. הפתרון כאן הוא אחד מהם. לכן לא מוכיחים שהמודל "נכון" רק מכך שהוא מתיישב עם השרטוט: בודקים אם הנתונים מכריחים אותו, ואם לא, אומרים איזו הנחה בחרנו (למשל "אין חללים נסתרים").` : 'בדיקת כל האפשרויות שמתיישבות עם שלושת המבטים העלתה גוף אחד בלבד, ולכן הפתרון חד־משמעי בבלוקים עם רשת התחנות הזו.',
+    'כשחסר מבט או קו, כמה גופים שונים יכולים להתאים. מבט שלישי מצמצם, אבל לא תמיד מבטל, את האפשרויות.',
+    'ambiguity', 'המודל שנבנה מתיישב עם כל המבטים. האם זה מוכיח שהוא הגוף היחיד?', 'לא. צריך לבדוק אם קיימים גופים נוספים שמתיישבים', 'כן, תמיד', 'כן, אם הוא סימטרי',
+    { type: 'diagnose', view: 'top', teach: { see: `מספר הגופים שמתיישבים עם המבטים: ${alt}.`, sign: 'בניית מודל שמתאים לשרטוט.', unknown: 'האם יש מודל אחר שמתאים.', law: 'שלושה היטלים לא תמיד קובעים גוף אחד.', why: 'חסרים נתונים על פנים הגוף או על תאים שמוסתרים.', draw: 'מציינים את ההנחה שנבחרה.', check: 'בדיקת החלופה מראה אם היא נותנת אותם שלושה מבטים.', similar: 'בכל תרגיל שחזור כותבים מה הנתונים קובעים ומה הנחנו.' } }));
   steps.push(action('בדיקה', 'משווים בין המקור, הפריסה והגוף', 'עבור על שלושת המבטים, בדוק יישור, נראות וגבולות פאות. לחץ על קו כדי למצוא אותו במודל.',
     'קו מקביל לכיוון ההטלה מתלכד לנקודה. קו נסתר שחופף לרציף לא מוכפל.',
     'overlap', 'איך יודעים שהשרטוט הושלם?', 'כל קצה מופיע במקום, בסגנון ובמבט שמתחייבים מהגוף', 'כשקווי העזר עבים כמו המתאר', 'כשכל קצה הועתק באותה זווית',
@@ -490,7 +540,7 @@ export function lectureEntry(id, alternative = false) {
     const take = Math.min(choices.length - 1, alternative ? 1 : 0);
     const solid = blockSolid(item, choices[take].cells), seen = getViews(solid), registry = namePoints();
     registry([0, 0, 0]);
-    const steps = blockProjectionPlan({ ...item, solid }, seen, registry);
+    const steps = blockProjectionPlan({ ...item, solid, alternatives: choices.length }, seen, registry);
     const iso = isoPlan(solid, registry, SCALE);
     result = { ...item, solid, seen, steps, iso, alternatives: choices.length,
       firstBranch: choices[0].cells.length, currentBranch: choices[take].cells.length };

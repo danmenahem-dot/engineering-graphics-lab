@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>מצב מחברת · תרגיל בית 6 שאלה 1</title>
+<link rel="stylesheet" href="core/theme.css">
+<link rel="stylesheet" href="core/notebook.css">
+</head>
+<body class="nb-page">
+<header class="nb-header">
+  <a href="homework6.html">‹ תרגיל בית 6</a>
+  <h1>מצב מחברת <span>שרטוט אחד שנבנה פעולה אחר פעולה</span></h1>
+</header>
+<main class="nb-main">
+  <section class="nb-side" aria-label="הפעולה הנוכחית">
+    <div class="nb-top"><span id="nbChapter" class="chapter"></span><span id="nbBadge" class="badge"></span></div>
+    <h2 id="nbTitle"></h2>
+    <p id="nbTool" class="tool"></p>
+    <p id="nbNote" class="note"></p>
+    <details open><summary>שבע שאלות על הפעולה</summary><dl id="nbHow" class="how"></dl></details>
+    <div class="nb-nav">
+      <button id="nbPrev" type="button">הקודם</button>
+      <button id="nbNext" type="button" class="primary">הבא</button>
+      <button id="nbReplay" type="button">שחזר פעולה</button>
+    </div>
+    <div class="progress"><div id="nbBar"></div></div>
+    <p id="nbCount" class="count"></p>
+    <fieldset class="opts">
+      <legend>תצוגה</legend>
+      <label><input id="nbAux" type="checkbox" checked> קווי עזר</label>
+      <label><input id="nbBw" type="checkbox"> שחור־לבן (שרטוט הנדסי)</label>
+      <label>זום <select id="nbZoom"><option value="fit">כל הגיליון</option><option value="focus">על הפעולה</option></select></label>
+      <label>מסלול <select id="nbPath"><option value="full">מלא (כולל עזר לימודי)</option><option value="short">קצר, להגשה בלבד</option></select></label>
+      <label>קפיצה לפרק <select id="nbJump"></select></label>
+      <button id="nbClean" type="button">הצג שרטוט נקי (סוף, בלי קווי עזר)</button>
+    </fieldset>
+    <p class="hint">מקשים: ‹ הבא · › הקודם. עושים כל פעולה בדף בעצמך לפני שלוחצים הבא. פעולה מסומנת ״עזר לימודי״ אינה נדרשת בהגשה.</p>
+  </section>
+  <section class="nb-sheet" id="nbSheetWrap" aria-label="גיליון השרטוט"></section>
+</main>
+<script type="module" src="core/notebook-app.mjs"></script>
+</body>
+</html>

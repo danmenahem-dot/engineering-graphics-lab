@@ -1,0 +1,96 @@
+// Notebook mode: one sheet, built one construction action per click. Shared by homework 6 and lecture 7 (both link here).
+import { buildNotebook, SHEET } from '../topics/hw6-notebook.mjs';
+
+const nb = buildNotebook();
+const q = new URLSearchParams(location.search);
+const st = { path: q.get('path') === 'short' ? 'short' : 'full', i: 0, aux: true, bw: false, zoom: 'fit', key: 0 };
+const $ = id => document.getElementById(id);
+const list = () => st.path === 'short' ? nb.actions.filter(a => a.req) : nb.actions;
+const f = v => Math.round(v * 10) / 10;
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const ROLE = { x: 'rx', y: 'ry', z: 'rz' };
+
+function opSvg(o, active, hl, delay) {
+  const cls = `${o.cls ?? ''} ${ROLE[o.role] ?? ''} ${active ? 'now' : 'old'} ${hl.has(o.id) ? 'hl' : ''}`;
+  const d = `style="--d:${delay}s"`;
+  if (o.t === 'line') return `<line data-id="${o.id}" class="ln ${cls}" pathLength="1" x1="${f(o.a[0])}" y1="${f(o.a[1])}" x2="${f(o.b[0])}" y2="${f(o.b[1])}" ${d}/>`;
+  if (o.t === 'arc') {
+    const p = a => `${f(o.c[0] + o.r * Math.cos(a))} ${f(o.c[1] + o.r * Math.sin(a))}`;
+    return `<path data-id="${o.id}" class="ln arc ${cls}" pathLength="1" d="M ${p(o.a0)} A ${f(o.r)} ${f(o.r)} 0 0 1 ${p(o.a1)}" ${d}/>`;
+  }
+  if (o.t === 'pt') return `<g data-id="${o.id}" class="pt ${o.cls} ${cls}" ${d}><circle cx="${f(o.p[0])}" cy="${f(o.p[1])}" r="${o.cls === 'pt-small' ? 2.5 : 4.5}"/>` +
+    (o.label ? `<text x="${f(o.p[0] + o.dx)}" y="${f(o.p[1] + o.dy)}">${esc(o.label)}</text>` : '') + '</g>';
+  if (o.t === 'txt') return `<text class="lab ${cls}" x="${f(o.p[0])}" y="${f(o.p[1])}">${esc(o.text)}</text>`;
+  if (o.t === 'hatch') {
+    const path = ps => 'M ' + ps.map(p => `${f(p[0])} ${f(p[1])}`).join(' L ') + ' Z';
+    return `<path class="hatch ${cls}" fill-rule="evenodd" d="${path(o.outer)} ${path(o.inner)}" ${d}/>`;
+  }
+  return '';
+}
+
+function bbox(ops) {
+  const pts = ops.flatMap(o => o.t === 'line' ? [o.a, o.b] : o.t === 'arc' ? [[o.c[0] - o.r, o.c[1] - o.r], [o.c[0] + o.r, o.c[1] + o.r]] : o.p ? [o.p] : []);
+  if (!pts.length) return null;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+function view(acts, i) {
+  const all = [...nb.given, ...acts.flatMap(a => a.ops)], fullB = bbox(all), pad = 40;
+  let [x0, y0, x1, y1] = fullB;
+  if (st.zoom === 'focus') {
+    const b = bbox(acts[i].ops);
+    if (b) { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = Math.max(b[2] - b[0] + 260, 460), h = Math.max(b[3] - b[1] + 200, 340);
+      [x0, y0, x1, y1] = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; }
+  } else { x0 -= pad; y0 -= pad; x1 += pad; y1 += pad; }
+  return `${f(x0)} ${f(y0)} ${f(x1 - x0)} ${f(y1 - y0)}`;
+}
+
+function sheet() {
+  const acts = list(), a = acts[st.i], hl = new Set(a.hl);
+  let s = `<svg id="nbSvg" class="${st.aux ? '' : 'no-aux'} ${st.bw ? 'bw' : ''}" viewBox="${view(acts, st.i)}" xmlns="http://www.w3.org/2000/svg">` +
+    '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hatchline"/></pattern></defs>';
+  s += '<g class="given">' + nb.given.map(o => opSvg({ ...o }, false, hl, 0).replace('old', 'given-ln')).join('') + '</g>';
+  acts.slice(0, st.i + 1).forEach((x, k) => { s += x.ops.map((o, j) => opSvg(o, k === st.i, hl, j * .55)).join(''); });
+  return s + '</svg>';
+}
+
+function render() {
+  const acts = list(), a = acts[st.i], n = acts.length;
+  $('nbSheetWrap').innerHTML = sheet();
+  $('nbChapter').textContent = a.ch;
+  $('nbBadge').textContent = a.req ? 'נדרש להגשה' : 'עזר לימודי';
+  $('nbBadge').className = 'badge ' + (a.req ? 'req' : 'aid');
+  $('nbTitle').textContent = a.title;
+  $('nbTool').textContent = 'כלי: ' + a.tool;
+  $('nbNote').textContent = a.note;
+  const L = [['מאיפה מתחילים', 'start'], ['באיזה כיוון', 'dir'], ['עד איפה', 'end'], ['למה כך', 'why'], ['מה הקו שומר', 'keeps'], ['מה מצאנו', 'found'], ['איך אשתמש בזה בתרגיל אחר', 'reuse']];
+  $('nbHow').innerHTML = L.map(([t, k]) => `<dt>${t}</dt><dd>${esc(a.how[k])}</dd>`).join('');
+  $('nbCount').textContent = `פעולה ${st.i + 1} מתוך ${n}`;
+  $('nbBar').style.width = `${(st.i + 1) / n * 100}%`;
+  $('nbPrev').disabled = st.i === 0; $('nbNext').disabled = st.i === n - 1;
+  const chs = [...new Set(acts.map(x => x.ch))];
+  $('nbJump').innerHTML = chs.map(c => `<option value="${esc(c)}" ${c === a.ch ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  $('nbPath').value = st.path;
+  history.replaceState(null, '', `?path=${st.path}#${st.i + 1}`);
+}
+const go = d => { st.i = Math.max(0, Math.min(list().length - 1, st.i + d)); render(); };
+
+$('nbNext').onclick = () => go(1);
+$('nbPrev').onclick = () => go(-1);
+$('nbReplay').onclick = render;
+$('nbAux').onchange = e => { st.aux = e.target.checked; render(); };
+$('nbBw').onchange = e => { st.bw = e.target.checked; render(); };
+$('nbZoom').onchange = e => { st.zoom = e.target.value; render(); };
+$('nbJump').onchange = e => { const k = list().findIndex(x => x.ch === e.target.value); if (k >= 0) { st.i = k; render(); } };
+$('nbPath').onchange = e => { const cur = list()[st.i]; st.path = e.target.value; const k = list().indexOf(cur); st.i = k >= 0 ? k : Math.min(st.i, list().length - 1); render(); };
+$('nbClean').onclick = () => { st.path = 'short'; st.i = list().length - 1; st.aux = false; $('nbAux').checked = false; render(); };
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft' || e.key === 'n') go(1); else if (e.key === 'ArrowRight' || e.key === 'p') go(-1);
+});
+const h = parseInt(location.hash.slice(1), 10);
+if (h > 0) st.i = Math.min(h - 1, list().length - 1);
+$('nbAux').checked = true;
+render();
+window.__nb = { st, nb, go };
