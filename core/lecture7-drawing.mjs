@@ -150,7 +150,7 @@ function renderTrueSize(cut, rings, previous, active, all, { x,y,k, width = 215,
   return svg;
 }
 
-function renderIso(entry, L, previous, active, waiting, all, hidden, points, focus) {
+function renderIso(entry, L, previous, active, waiting, all, hidden, points, focus, showGuides) {
   const P = projector(entry.solid).iso('left'), [w,d,h] = [L.W,L.D,L.H];
   const domain = [P([0,d,h]),P([w,0,h]), P([w,d,h]), P([0,0,0])];
   const yTop = Math.max(...domain.map(p=>p[1])), x1 = Math.min(...domain.map(p=>p[0])), x2 = Math.max(...domain.map(p=>p[0]));
@@ -197,12 +197,14 @@ function renderIso(entry, L, previous, active, waiting, all, hidden, points, foc
     svg += stroke(map(r.a),map(r.b),`given ${r.vis ? '' : 'hid'}${fresh || focus === id ? ' hl' : ''}`,fresh ? 'data-progress-edge="true"' : '') +
       stroke(map(r.a),map(r.b),'hit',`data-select-edge="${id}" data-view="iso"`);
   }
-  const guide = active?.guide ?? (waiting?.type === 'iso-mark' ? waiting.guide : null);
-  if (!all && guide) {
-    const { a,b,axis } = guide;
-    svg += stroke(map(a.p), map(b.p), `fold-guide fold-${axisColor[axis]}`,
-      active?.type === 'iso-guide' ? 'data-progress-guide="true"' : '');
-    if (active?.type === 'iso-guide') svg += disk(map(a.p), 'pointA', a.name);
+  if (showGuides) {
+    const ink = ({ a, b, axis }, current) => stroke(map(a.p), map(b.p),
+      `fold-guide fold-${axisColor[axis]} ${current ? 'active-guide' : 'prior-guide'}`,
+      current ? 'data-progress-guide="true"' : '');
+    for (const step of previous) {
+      if (step.type === 'iso-guide') svg += ink(step.guide, false);
+    }
+    if (active?.type === 'iso-guide') svg += ink(active.guide, true);
   }
   for (const p of points) svg += disk(map(p.p),'pointA',p.name,`data-select-point="${p.name}" data-point-view="iso"`);
   return svg;
@@ -270,7 +272,7 @@ export function lectureDrawing(entry, state) {
     if (selected && layers.guides && selectable) out += focusRays(entry,L,terms[0].p,view);
   }
   if (iso) out += renderIso(entry,L,previous,active,waiting,final,hidden,
-    points.filter(p=> !p.omit?.includes('iso')),focus);
+    points.filter(p=> !p.omit?.includes('iso')),focus,layers.guides);
   else if (entry.kind === 'cut') {
     for (const step of [...previous,...active ? [active] : []]) {
       const r = step.cutStroke;
@@ -292,7 +294,10 @@ export function lectureDrawing(entry, state) {
       }
     }
     const cut = section ?? { cut: entry.cut, rings: entry.rings };
-    out += renderTrueSize(cut.cut,cut.rings,previous,active,final || !!section?.temporary,{x:373,y:286,k:L.k,width:223,height:191,guides:layers.guides});
+    const placement = { x:373, y:286, k:L.k, width:223, height:191, guides:layers.guides };
+    if (entry.id === 'cut-13') {
+      if (final || outlineAll || section?.temporary) out += renderTrueSize(cut.cut, cut.rings, [], null, true, { ...placement, label: 'A–A · תוצאת החתך', guides: false });
+    } else out += renderTrueSize(cut.cut, cut.rings, previous, active, final || !!section?.temporary, placement);
   } else if (section?.temporary) out += renderTrueSize(section.cut,section.rings,[],null,true,{x:373,y:286,k:L.k,width:223,height:191});
   return `<svg class="l7-diagram" viewBox="0 0 620 512" role="img" aria-label="שרטוט פרוס עם קווי עזר, נקודות וקווי פתרון">${out}</svg>`;
 }

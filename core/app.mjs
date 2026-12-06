@@ -97,6 +97,7 @@ export function startLab(topic, part) {
     b.textContent = st.playing ? '❚❚ עצור' : '▶ הפעל';
     b.setAttribute('aria-pressed', st.playing);
     b.disabled = free() || (quizMode() && !st.pr.done);
+    $('#replayStep').disabled = free() || (quizMode() && !st.pr.done);
     $('#next').disabled = st.index === STEPS.length - 1 || !!drillLocked();
     $('#scrub').disabled = !!drillLocked();
     picker.disabled = !!drillLocked();
@@ -326,6 +327,12 @@ export function startLab(topic, part) {
   $('#prev').onclick = () => goStep(st.index - 1);
   $('#next').onclick = () => { if (!drillLocked()) goStep(st.index + 1); };
   $('#play').onclick = () => play(!st.playing);
+  $('#replayStep').onclick = () => {
+    if (free() || (quizMode() && !st.pr.done)) return;
+    st.t = reduced ? stepDuration(step()) : 0;
+    st.pr.target = null;
+    play(!reduced);
+  };
   $('#scrub').oninput = e => { if (!drillLocked()) { st.playing = false; st.t = e.target.value / 1000 * stepDuration(step()); updatePlay(); redraw(); } };
   for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => { st.speed = +b.dataset.speed; for (const x of document.querySelectorAll('[data-speed]')) x.setAttribute('aria-pressed', x === b); };
   for (const b of document.querySelectorAll('[data-mode-btn]')) b.onclick = () => setMode(b.dataset.modeBtn);

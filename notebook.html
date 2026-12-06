@@ -11,29 +11,44 @@
 <body class="nb-page">
 <header class="nb-header">
   <a href="homework6.html">‹ תרגיל בית 6</a>
-  <h1>מצב מחברת <span>שרטוט אחד שנבנה פעולה אחר פעולה</span></h1>
+  <h1>מטלה 6 · שאלה 1 <span>חתך A–A</span></h1>
 </header>
 <main class="nb-main">
   <section class="nb-side" aria-label="הפעולה הנוכחית">
+    <div class="nb-nav nb-sections" aria-label="סעיפי השאלה">
+      <button id="nbPartA" type="button">א׳ · קו החיתוך</button>
+      <button id="nbPartB" type="button">ב׳ · גודל אמיתי</button>
+    </div>
+    <section class="nb-objective" aria-label="הנתון ומטרת הסעיף">
+      <p><strong>נתון</strong> <span id="nbGiven"></span></p>
+      <p><strong>דרוש</strong> <span id="nbGoal"></span></p>
+      <p id="nbTarget"></p>
+      <button id="nbPreview" type="button">הצג את תוצאת הסעיף</button>
+      <button id="nbPartClean" type="button">שרטוט נקי לסעיף</button>
+    </section>
     <div class="nb-top"><span id="nbChapter" class="chapter"></span><span id="nbBadge" class="badge"></span></div>
     <h2 id="nbTitle"></h2>
     <p id="nbTool" class="tool"></p>
     <p id="nbNote" class="note"></p>
-    <div class="modelbox"><div id="nbModel"></div><label class="yaw">סיבוב המודל <input id="nbYaw" type="range" min="-180" max="180" value="35"></label><p id="nbModelCap" class="count"></p></div>
-    <details open><summary>שבע שאלות על הפעולה</summary><dl id="nbHow" class="how"></dl></details>
+    <details open><summary id="nbHowTitle">לפני שמשרטטים</summary><dl id="nbHow" class="how"></dl></details>
     <div class="nb-nav">
       <button id="nbPrev" type="button">הקודם</button>
+      <button id="nbCheck" type="button" class="primary" hidden>בדוק את הפעולה שלי</button>
       <button id="nbNext" type="button" class="primary">הבא</button>
       <button id="nbReplay" type="button">שחזר פעולה</button>
     </div>
     <div class="progress"><div id="nbBar"></div></div>
     <p id="nbCount" class="count"></p>
+    <p id="nbProgress" class="nb-progress"></p>
+    <p id="nbCourse" class="count" hidden>לפי הרצאה 3: שקופיות 15–17, החלפת לוחות. המטלה: הרצאה 7, שקופית 13.</p>
+    <details class="modelbox" id="nbModelBox"><summary>סיבוב המודל ובדיקת הצלע</summary><div id="nbModel"></div><label class="yaw">סיבוב המודל <input id="nbYaw" type="range" min="-180" max="180" value="35"></label><p id="nbModelCap" class="count"></p></details>
     <fieldset class="opts">
       <legend>תצוגה</legend>
+      <label>אופן לימוד <select id="nbMode"><option value="guided">בנייה מודרכת</option><option value="practice">תרגול עצמאי</option></select></label>
       <label><input id="nbAux" type="checkbox" checked> קווי עזר</label>
       <label><input id="nbBw" type="checkbox"> שחור־לבן (שרטוט הנדסי)</label>
       <label>זום <select id="nbZoom"><option value="fit">כל הגיליון</option><option value="focus">על הפעולה</option></select></label>
-      <label>מסלול <select id="nbPath"><option value="main">עיקרי: תשע פעולות, בלי מבט שלישי</option><option value="full">עם בניית מבט שלישי כעזר לימודי</option></select></label>
+      <label>מסלול <select id="nbPath"><option value="main">סעיפים א׳ וב׳</option><option value="full">עם מבט שלישי כעזר לימודי</option></select></label>
       <label>קפיצה לפרק <select id="nbJump"></select></label>
       <button id="nbFull" type="button">הצג את כל קווי העזר על גיליון אחד (כמו במחברת)</button>
       <label>סיבוב החתך הסופי להבנה <input id="nbRot" type="range" min="-180" max="180" value="0"><output id="nbRotVal">0°</output></label>

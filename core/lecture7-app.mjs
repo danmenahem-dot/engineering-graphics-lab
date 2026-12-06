@@ -49,6 +49,7 @@ function selectEntry(id) {
   model?.dispose();
   model = null;
   entry = lectureEntry(id, state.alternative);
+  state.notebookPart = 'a';
   if (entry.kind === 'example') state.part = 'projection';
   state.pose = { ...cameras.space, zoom: 1 };
   state.fold = 0; state.foldFace = false;
@@ -93,14 +94,26 @@ function selectEntry(id) {
   $('#l7ModelUnavailable').hidden = !!model;
 }
 
+function useNotebook() { return entry.id === 'cut-13' && !free() && params.get('view') !== 'model'; }
+function updateNotebook(part = 'a') {
+  const use = useNotebook(), book = $('#l7CutNotebook'), frame = $('#l7NotebookFrame');
+  book.hidden = !use;
+  document.body.classList.toggle('l7-book-route', use);
+  if (!use) return;
+  const practice = ['practice', 'reason'].includes(state.mode);
+  const url = `notebook.html?embed=1&part=${part}${practice ? '&mode=practice' : ''}`;
+  if (frame.getAttribute('src') !== url) frame.src = url;
+}
 function choosePart(part, reset = true) {
-  state.part = entry.iso && part === 'iso' ? 'iso' : entry.plate && part === 'plate' ? 'plate' : 'projection';
+  const aux = entry.id === 'cut-13';
+  state.part = entry.iso && part === 'iso' ? 'iso' : entry.plate && part === 'plate' && !aux ? 'plate' : 'projection';
   steps = state.part === 'iso' ? entry.iso.steps : state.part === 'plate' ? entry.plate : entry.steps;
+  if (aux && part === 'plate') state.notebookPart = 'b';
   $('#l7DrawingTitle').textContent = state.part === 'iso' ? 'פריסה ואיזומטריה' : state.part === 'plate' ? 'החלפת לוחות: בניית הגודל האמיתי' :
     entry.kind === 'block' ? 'ההיטלים שאני משלים' : 'מישור חיתוך וגודל אמיתי';
   for (const button of document.querySelectorAll('[data-l7-part]')) {
     const key = button.dataset.l7Part;
-    button.disabled = key === 'iso' && !entry.iso || key === 'plate' && !entry.plate;
+    button.disabled = key === 'iso' && !entry.iso || key === 'plate' && !entry.plate || aux && key === 'plate';
     button.setAttribute('aria-pressed', state.part === key);
   }
   const list = $('#l7Step');
@@ -119,7 +132,7 @@ function positiveSide() {
 
 function activeSection() {
   if (state.section) return state.section;
-  if (entry.kind === 'cut' && (free() || studied() && ['cut-stroke', 'true-finish'].includes(current().type))) {
+  if (entry.kind === 'cut' && (free() || studied() && ['cut-stroke', 'true-finish', 'plate-bridge'].includes(current().type))) {
     const section = entry.preview ??= { cut: entry.cut, rings: entry.rings, clipped: false, keep: positiveSide() };
     return section;
   }
@@ -148,6 +161,7 @@ function controls() {
   $('#l7Prev').disabled = free() || !state.index;
   $('#l7Next').disabled = free() || state.index === steps.length - 1 || !studied();
   $('#l7Step').disabled = free() || !studied();
+  $('#l7ActionReplay').disabled = free() || !studied();
   $('#l7Step').value = state.index;
   $('#l7StepCount').textContent = free() ? 'שרטוט מושלם · בחירת קצוות חופשית' : `פעולה ${state.index + 1} מתוך ${steps.length}`;
   for (const b of document.querySelectorAll('[data-l7-mode]')) b.setAttribute('aria-pressed', b.dataset.l7Mode === state.mode);
@@ -163,6 +177,7 @@ function goto(index, { persist = true } = {}) {
 function syncURL() {
   const q = new URLSearchParams({ item: entry.id });
   if (state.part !== 'projection') q.set('part', state.part);
+  if (params.get('view') === 'model') q.set('view', 'model');
   if (state.mode !== 'guided') q.set('mode', state.mode);
   if (state.index) q.set('step', state.index + 1);
   if (state.alternative) q.set('model', 'alternative');
@@ -197,6 +212,7 @@ function playUnfold() {
 function render() {
   controls();
   const area = $('#l7Content'), s = current(), law = LAWS[s.law];
+  updateNotebook(state.notebookPart ?? 'a');
   if (free()) {
     area.innerHTML = `<p class="l7-chapter">${entry.title}</p><h2 class="l7-active-title">בודקים את השרטוט המושלם</h2>
       <p>${entry.infer}</p><p>בחר קו בשרטוט או לחץ על קצה או פאה במודל. בדוק אילו מבטים שומרים את הקצה ומתי הוא מצטמצם לנקודה.</p>
@@ -213,7 +229,10 @@ function render() {
       <p class="ref">[מרצה] הרצאה 7, שקופית ${entry.slide}. [השלמה] קווי עזר, שמות נקודות וסדר בנייה.</p>` + lawCard(law);
     if (s.type === 'plate' && state.index === 4) area.insertAdjacentHTML('beforeend', '<p><button id="l7Replay">נגן שוב את הסיבוב</button></p>');
     $('#l7Replay')?.addEventListener('click', playUnfold);
-    area.querySelector('[data-goto-plate]')?.addEventListener('click', () => { choosePart('plate'); syncURL(); });
+    area.querySelector('[data-goto-plate]')?.addEventListener('click', () => {
+      if (entry.id === 'cut-13') location.assign('notebook.html?part=b');
+      else { choosePart('plate'); syncURL(); }
+    });
     return;
   }
   const task = quiz(s, law);
@@ -274,7 +293,7 @@ function lessonState() {
     if (e) for (const [i,p] of [e.a,e.b].entries()) savePoint({ name: i ? 'Q' : 'P', p });
   }
   const section = activeSection();
-  const finished = showAll() || studied() && ['finish', 'true-finish'].includes(current()?.type);
+  const finished = showAll() || studied() && ['finish', 'true-finish', 'plate-bridge'].includes(current()?.type);
   const guideBox = document.querySelector('[data-l7-layer="guides"]');
   if (guideBox) { guideBox.disabled = !finished; if (!finished) guideBox.checked = true; }
   return { active, waiting: active ? null : step, previous, points: [...points.values()], hidden: state.layers.hidden, layers: { ...state.layers, guides: state.layers.guides || !finished },
@@ -336,6 +355,10 @@ function draw() {
 }
 
 $('#l7Prev').onclick = () => goto(state.index - 1);
+$('#l7ActionReplay').onclick = () => {
+  const items = sheet.querySelectorAll('[data-progress-guide], [data-progress-edge], [data-progress-point]');
+  if (!reduced) for (const item of items) item.animate([{ opacity: .08 }, { opacity: 1 }], { duration: 650 });
+};
 function setNb(on) {
   document.body.classList.toggle('l7-nb', on);
   $('#l7Nb').setAttribute('aria-pressed', on);

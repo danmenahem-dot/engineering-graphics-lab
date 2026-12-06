@@ -138,16 +138,21 @@ export function projectionSVG(topic, { index, t, layers, highlight, free, practi
   }
 
   const guideProgress = started ? clamp(t / 1.8) : practice.hint >= 3 ? 0.67 : practice.hint >= 2 ? 0.33 : 0;
-  // Optional full construction draws the remaining stations in a quieter weight.
   const path = current.path ?? 'side';
   const target = path === 'view' ? 'side' : path;
-  if (layers.guides && !finished && (current.mark || current.measure?.prior)) {
-    for (const { p } of current.points) for (const [axis, a, b] of transferGuides(L, p, path)) {
-      if (current.mark || axis !== current.measure.axis) svg += stroke(a, b, `fold-guide fold-${axis} bracket-prior-guide`);
+  if (layers.guides && !free && (detailed || (finished && layers.allGuides))) {
+    const completed = new Map();
+    for (const { projection } of prior) {
+      const measure = projection.measure;
+      if (!measure) continue;
+      for (const { p } of projection.points) for (const [axis, a, b] of transferGuides(L, p, projection.path ?? 'side')) {
+        if (axis === measure.axis) completed.set([axis, ...a, ...b].map(v => typeof v === 'number' ? coordinate(v) : v).join(','), [axis, a, b]);
+      }
     }
+    for (const [axis,a,b] of completed.values()) svg += stroke(a,b, `fold-guide fold-${axis} bracket-prior-guide`);
   }
   if (layers.guides && !finished && guideProgress > 0 && !current.line) {
-    if (layers.allGuides && started) {
+    if (layers.allGuides && started && !detailed && !practice) {
       const parts = new Set(current.parts);
       const points = new Map();
       for (const e of solid.edges.filter(e => parts.has(e.part))) for (const p of [e.a, e.b]) {

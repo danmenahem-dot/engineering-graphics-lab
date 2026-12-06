@@ -143,11 +143,11 @@ export function drawSheet(solid, steps, state) {
   if (hl) { const e = solid.edges.find(x => x.id === hl); s += line(L.iso(e.a), L.iso(e.b), 'hlglow'); }
   // העברות
   if (!free) {
-    const shownTransfers = detail ? [...(detail.leading ?? []), ...c.doneTransfers.filter(t => c.step.transfers.includes(t))] : c.doneTransfers;
+    const shownTransfers = detail ? [...new Set([...(detail.leading ?? []), ...c.doneTransfers])] : c.doneTransfers;
     if (lay.guides !== false && clean < 1) for (const t of shownTransfers) {
       const col = AXIS_COLOR[G.signedAxis(solid, side, t.to[0], t.to[1])[1]], now = c.step.transfers.includes(t);
       s += line(L.iso(t.to[0]), L.iso(t.to[1]), 'mark' + (now && !detail ? ' now' : ''), `style="stroke:${col};opacity:${(1 - clean) * (now ? 1 : 0.45)}"${detail && now ? ' data-action-guide="true"' : ''}`);
-      if (now) for (const p of t.to) s += `<circle cx="${f(L.iso(p)[0])}" cy="${f(L.iso(p)[1])}" r="6" class="tick" style="stroke:${col}"/>`;
+      if (now) for (const p of detail?.guideOnly ? [t.to[0]] : t.to) s += `<circle cx="${f(L.iso(p)[0])}" cy="${f(L.iso(p)[1])}" r="6" class="tick" style="stroke:${col}"/>`;
     }
     const pr = state.practice;
     if (pr && pr.transfer) {
@@ -174,7 +174,7 @@ export function drawSheet(solid, steps, state) {
       s += line(sa, sb, 'srcline', `style="stroke:${color}"${detail ? ` data-measure-source="${cur.view}"` : ''}`);
       const m = ease((cur.u - PHASES.open) / (PHASES.travel - PHASES.open));
       s += compass(lerp2(sa, da, m), lerp2(sb, db, m), color);
-      if (cur.phase === 'mark') { const q = ease((cur.u - PHASES.travel) / 0.2); s += line(da, lerp2(da, db, q), detail ? 'mark' : 'mark now', `style="stroke:${color}"${detail ? ' data-action-guide="true"' : ''}`); for (const p of [da, db]) s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${6 + 5 * (1 - clamp(q))}" class="tick" style="stroke:${color}"/>`; }
+      if (cur.phase === 'mark') { const q = ease((cur.u - PHASES.travel) / 0.2); s += line(da, lerp2(da, db, q), detail ? 'mark' : 'mark now', `style="stroke:${color}"${detail ? ' data-action-guide="true"' : ''}`); for (const p of detail?.guideOnly ? [da] : [da, db]) s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${6 + 5 * (1 - clamp(q))}" class="tick" style="stroke:${color}"/>`; }
     }
   }
   if (!detail || detail.start?.name !== 'A') s += circle(O, 5, 'pointA') + text(an, [O[0], O[1] + 24], 'ptl');

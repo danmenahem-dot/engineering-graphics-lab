@@ -22,3 +22,6 @@
 @media(max-width:700px){.hw6-given{grid-template-columns:1fr}}
 .hw6-pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hw6-pbar output{min-width:56px;text-align:center}.hw6-ptext h4{margin:4px 0}
 .hw6-ts{width:100%;background:var(--stage);border-radius:8px;margin-top:8px}.hw6-ts .hw6l{stroke:#e8ecf5;stroke-width:2}.hw6-ts .hw6d{stroke-dasharray:6 5;stroke:#a0abc0;stroke-width:1.6}.hw6-ts .hw6trace{stroke:#ff7ab6;stroke-width:2;stroke-dasharray:12 4 2 4}.hw6-ts .hw6axis{stroke:#ff7ab6;stroke-width:1.4;stroke-dasharray:12 4 2 4}.hw6-ts .hw6proj{stroke:#7fb2f5;stroke-width:1.2;stroke-dasharray:5 4}.hw6-ts .hw6depth{stroke:#6fcf97;stroke-width:1.6}.hw6-ts .hw6t{fill:#d7dcea;font-size:14px}
+
+.hw6-main:has(.hw6-notebook) { max-width: 1500px; }
+.hw6-notebook { display: block; width: 100%; height: min(88vh, 900px); min-height: 560px; border: 1px solid var(--line, #36465a); border-radius: 8px; }

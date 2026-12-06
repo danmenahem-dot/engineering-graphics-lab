@@ -105,3 +105,7 @@ body.l7-nb .l7-upper{display:none}
 body.l7-nb .l7-main{grid-template-columns:minmax(0,2.6fr) minmax(300px,1fr)}
 body.l7-nb #l7Sheet{min-height:70vh}
 body.l7-bw #l7Sheet{filter:grayscale(1) contrast(1.3)}
+
+.l7-cut-notebook { padding: 8px 14px; }
+.l7-cut-notebook iframe { display: block; width: 100%; height: calc(100vh - 115px); min-height: 570px; border: 1px solid #334155; border-radius: 10px; }
+.l7-book-route .l7-main, .l7-book-route [aria-label="חלק בתרגיל"], .l7-book-route #l7Nb { display: none; }
