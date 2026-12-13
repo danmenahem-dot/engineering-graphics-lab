@@ -1,6 +1,9 @@
 // Notebook mode: one sheet, built one construction action per click. Shared by homework 6 and lecture 7 (both link here).
-import { buildNotebook } from '../topics/hw6-notebook.mjs';
-
+// Each exercise page names its construction module in <body data-ex>; homework 6 question 1 is the default.
+import * as hw6 from '../topics/hw6-notebook.mjs';
+import * as dd from '../topics/dd-notebook.mjs';
+// static imports keep the first render synchronous with module load
+const { buildNotebook } = { hw6, dd }[document.body.dataset.ex] ?? hw6;
 const nb = buildNotebook();
 const q = new URLSearchParams(location.search);
 if (q.get('embed') === '1') document.body.classList.add('nb-embedded');
@@ -33,7 +36,7 @@ function opSvg(o, active, hl, delay) {
   if (o.t === 'txt') return `<text class="lab ${cls}" x="${f(o.p[0])}" y="${f(o.p[1])}">${esc(o.text)}</text>`;
   if (o.t === 'hatch') {
     const path = ps => 'M ' + ps.map(p => `${f(p[0])} ${f(p[1])}`).join(' L ') + ' Z';
-    return `<path data-id="${o.id}" class="hatch ${cls}" fill-rule="evenodd" d="${path(o.outer)} ${path(o.inner)}" ${d}/>`;
+    return `<path data-id="${o.id}" class="hatch ${cls}" fill-rule="evenodd" d="${path(o.outer)}${o.inner.length ? ' ' + path(o.inner) : ''}" ${d}/>`;
   }
   return '';
 }
@@ -147,6 +150,7 @@ function modelSvg(a) {
   const pr = ([x, y, z]) => { const X = x * Math.cos(yaw) - y * Math.sin(yaw), Y = x * Math.sin(yaw) + y * Math.cos(yaw); return [f(X * K), f(-(z * Math.cos(pit) + Y * Math.sin(pit)) * K)]; };
   const pts = ps => ps.map(p => pr(p).join(',')).join(' ');
   let s = '<svg viewBox="-120 -150 240 200" xmlns="http://www.w3.org/2000/svg" class="model">';
+  if (nb.model.plane) s += `<polygon class="cutplane" points="${pts(nb.model.plane)}"/>`;
   s += nb.model.rings.map((r, i) => `<polygon class="ring${i}" points="${pts(r)}"/>`).join('');
   for (const e of nb.model.edges) { const [p, q] = [pr(e.a), pr(e.b)]; s += `<line class="${hit.has(e.id) ? 'mh' : miss.has(e.id) ? 'mm' : 'me'}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`; }
   if (a.model?.point) {
@@ -156,7 +160,7 @@ function modelSvg(a) {
   return s + '</svg>';
 }
 
-const info = {
+const info = nb.meta?.info ?? {
   א: ['חזית Π₂, מבט על Π₁ ועקבת החיתוך A–A.', 'לשרטט את קו החיתוך בשני המבטים הנתונים.', 'בסיום נראה קטע בחזית ושתי לולאות במבט העל.'],
   ב: ['A–A ושמונה נקודות החיתוך שבנינו בסעיף א׳.', 'לשרטט את חתך A–A בגודלו האמיתי.', 'בסיום נראה טרפז שווה־שוקיים ובתוכו חלל מלבני.'],
   עזר: ['החזית ומבט העל.', 'לבדוק את הגוף והחתך במבט צד Π₃.', 'בסיום נראה גם את הנקודות במבט צד.']
@@ -217,6 +221,7 @@ function statusFor(acts, i, pending) {
   const completed = acts.slice(0, i + (pending ? 0 : 1));
   const phase = acts[i].ph;
   const done = completed.flatMap(a => a.ops.map(o => o.id ?? ''));
+  if (nb.meta?.status) return nb.meta.status(done, acts[i].part, completed.some(a => a.kind === (acts[i].part === 'ב' ? 'finish-b' : 'finish-a')));
   const n = prefix => done.filter(id => id.startsWith(prefix)).length;
   if (phase > 9) return 'עזר לבדיקת הגובה והעומק במבט הצד.';
   if (phase <= 6) {
@@ -291,6 +296,8 @@ const h = parseInt(location.hash.slice(1), 10);
 if (h > 0 && st.mode !== 'practice') st.i = Math.min(h - 1, list().length - 1);
 else if (q.get('part') === 'b') st.i = Math.max(0, list().findIndex(x => x.part === 'ב'));
 $('nbAux').checked = true;
+if (nb.meta?.course) $('nbCourse').textContent = nb.meta.course;
+if (nb.actions.every(a => a.req)) $('nbPath').closest('label').hidden = true;
 if (st.mode === 'guided' && ['full','clean'].includes(q.get('view'))) {
   st.bw = q.get('view') === 'clean';
   $('nbBw').checked = st.bw;

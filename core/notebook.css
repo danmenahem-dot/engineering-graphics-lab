@@ -95,3 +95,20 @@ summary { cursor: pointer; color: #8ec5ff; }
 
 #nbSvg .right-angle { fill: none; stroke: var(--active); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
 #nbSvg .measure-label { fill: var(--active); }
+/* booklet p.36 (D–D): cutting plane in the model, marker strokes, intro and comparison panels */
+.model .cutplane { fill: rgba(255,145,191,.13); stroke: #ff91bf; stroke-dasharray: 5 3; }
+#nbSvg .ln.cutmark { stroke: var(--trace); stroke-width: 3.4; }
+.nb-intro { border: 1px solid #33465c; border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; font-size: .88rem; line-height: 1.5; }
+.nb-intro img { width: 100%; background: #fff; border-radius: 6px; margin: 6px 0; cursor: zoom-in; }
+.nb-intro img.big { position: fixed; inset: 4vh 4vw; width: auto; height: 92vh; margin: auto; z-index: 9; cursor: zoom-out; box-shadow: 0 0 0 100vmax rgba(0,0,0,.7); }
+.nb-intro .show { display: flex; flex-wrap: wrap; gap: 6px; }
+.nb-intro .show button { font: inherit; font-size: .82rem; background: #1b2430; color: inherit; border: 1px solid #42566d; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+.nb-intro table { border-collapse: collapse; width: 100%; font-size: .8rem; margin: 6px 0; }
+.nb-intro th, .nb-intro td { border: 1px solid #33465c; padding: 3px 5px; vertical-align: top; }
+.nb-intro th { color: #acc7e5; font-weight: 600; }
+.nb-intro ol { padding-inline-start: 18px; margin: 4px 0; }
+.nb-intro .uncertain { color: #fde68a; }
+.cmp svg { width: 100%; height: auto; display: block; }
+.cmp text { fill: #e8edf3; font: 600 11px system-ui, sans-serif; }
+.cmp .pl { fill: none; stroke: #5b6b80; } .cmp .ax { stroke: #9cb4cb; stroke-dasharray: 6 2 1 2; } .cmp .tr { stroke: #ff91bf; stroke-width: 2.2; }
+.cmp .new { stroke: #ffe080; stroke-width: 1.6; stroke-dasharray: 6 2 1 2; } .cmp .keep { fill: rgba(108,193,255,.16); } .cmp .swap { fill: rgba(255,224,128,.14); }
