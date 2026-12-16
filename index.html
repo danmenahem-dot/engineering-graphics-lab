@@ -95,6 +95,8 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
     <button data-mode-btn="reason">הבנת החוקיות</button>
   </div>
   <button id="openRules">חוקים וניסויים</button>
+  <a class="lecture-unit" href="home.html">כל התרגילים</a>
+  <a class="lecture-unit" href="lecture8.html">הרצאה 8 · חתכים</a>
   <a class="lecture-unit" href="lecture7.html">הרצאה 7 · השלמת היטלים וחתכים</a>
   <a class="lecture-unit" href="extra.html">תרגול נוסף · חתכים והחלפת לוחות</a>
   <button id="full">מסך מלא</button>
@@ -162,5 +164,6 @@ for (const [id, section] of [['toProjections', 'projections'], ['toIso', 'iso']]
 }
 startLab(await exercise.load(), part);
 </script>
+<script type="module" src="core/labels.mjs"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ const norm2 = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
 // ---- the solid, in (x, y toward viewer, z); the lab's solid uses depth d = −y
 const q = ([x, y, z], k) => { for (let i = 0; i < k; i++) [x, y] = [y, -x]; return [x, y, z]; };
 const toSolid = ([x, y, z]) => [x, -y, z];
-function faces() {
+export function faces() {
   const out = [];
   const put = (v, part = 'base') => out.push({ v: v.map(toSolid), part });
   const sq = (h, z) => [[-h, -h, z], [h, -h, z], [h, h, z], [-h, h, z]];

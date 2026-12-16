@@ -1,9 +1,11 @@
 // Notebook mode: one sheet, built one construction action per click. Shared by homework 6 and lecture 7 (both link here).
 // Each exercise page names its construction module in <body data-ex>; homework 6 question 1 is the default.
 import * as hw6 from '../topics/hw6-notebook.mjs';
+import * as aa from '../topics/aa-notebook.mjs';
 import * as dd from '../topics/dd-notebook.mjs';
+import * as aast from '../topics/aa-stations.mjs';
 // static imports keep the first render synchronous with module load
-const { buildNotebook } = { hw6, dd }[document.body.dataset.ex] ?? hw6;
+const { buildNotebook } = { hw6, dd, aa, aast }[document.body.dataset.ex] ?? hw6;
 const nb = buildNotebook();
 const q = new URLSearchParams(location.search);
 if (q.get('embed') === '1') document.body.classList.add('nb-embedded');

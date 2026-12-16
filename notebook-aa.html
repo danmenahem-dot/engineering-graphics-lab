@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>מצב מחברת · הרצאה 8 · חתך A–A</title>
+<link rel="stylesheet" href="core/theme.css">
+<link rel="stylesheet" href="core/notebook.css">
+</head>
+<body class="nb-page" data-ex="aa">
+<header class="nb-header">
+  <a href="lecture8.html#f">‹ הרצאה 8 · חתכים</a>
+  <h1>הרצאה 8, שקופית 15 <span>חתך A–A · Π₂ נשאר, Π₁ מתחלף</span></h1>
+</header>
+<main class="nb-main">
+  <section class="nb-side" aria-label="הפעולה הנוכחית">
+    <div class="nb-nav nb-sections" aria-label="סעיפי השאלה">
+      <button id="nbPartA" type="button">א׳ · קו החיתוך</button>
+      <button id="nbPartB" type="button">ב׳ · גודל אמיתי</button>
+    </div>
+    <p class="nb-intro">זו השיטה החלופית. השיטה הראשית לתרגיל הזה היא <a href="notebook-aa-stations.html">שיטת התחנות של המרצה ›</a></p>
+    <details class="nb-intro" id="ddIntro" open>
+      <summary>השקופית המקורית ומה מבקשים</summary>
+      <img id="ddPage" src="assets/l8-slide15.png" alt="הרצאה 8, שקופית 15: חזית ומבט על של גוף טכני, וסימוני A–A בחזית">
+      <p><strong>הגוף:</strong> בסיס ריבועי, גדם פירמידה ריבועית במרכז וארבע צלעות חיזוק טריזיות זהות. אותו גוף של תרגיל הבית D–D. ההבדל הוא במישור.</p>
+      <p><strong>סעיף א׳:</strong> קו החיתוך. בחזית הוא קטע על העקבה, ובמבט העל מצולע של 24 נקודות. ארבע מהן בכל צד של הצלע הקדמית והאחורית לא נמצאות בקו צמד רגיל, ושם לומדים מישור עזר ומחוגה.<br><strong>סעיף ב׳:</strong> החתך בגודלו האמיתי. Π₂ נשאר, x₂₄ מקביל ל־A–A, ומעתיקים עומק.</p>
+      <p>צבעי קווי העזר: <b style="color:#f4ad62">כתום · רוחב</b>, <b style="color:#6cc1ff">כחול · עומק</b>, <b style="color:#5fd68c">ירוק · גובה</b>.</p>
+      <div class="show" aria-label="הצגת הפתרון">
+        <button type="button" data-show="a">פתרון סופי · סעיף א׳</button>
+        <button type="button" data-show="b">פתרון סופי · סעיף ב׳</button>
+        <button type="button" data-show="full">גיליון מלא עם קווי העזר</button>
+        <button type="button" data-show="clean">גרסה נקייה להגשה, בשחור־לבן</button>
+      </div>
+      <p class="uncertain"><strong>הנחות:</strong> בשקופית אין מידות ואין קווים נסתרים. הפרופורציות נמדדו על השקופית (זהות לגוף של עמ׳ 36, בסיס ברוחב 96 יחידות), העקבה עוברת במרכזי שני סימוני A, והגוף מלא. החתך מתאים בדיוק לחיתוך של המודל התלת־ממדי. את צד הפריסה (למעלה, כמו במטלה 6) כדאי לוודא מול פתרון המרצה. הגוף סימטרי, ולכן צורת החתך לא משתנה.</p>
+    </details>
+    <details class="nb-intro cmp">
+      <summary>מה שונה מ־D–D?</summary>
+      <table>
+        <tr><th></th><th>A–A · שקופית 15</th><th>D–D · שקופית 16</th></tr>
+        <tr><th>העקבה</th><td>בחזית Π₂</td><td>במבט העל Π₁</td></tr>
+        <tr><th>לוח קבוע</th><td>Π₂</td><td>Π₁</td></tr>
+        <tr><th>ציר חדש</th><td>x₂₄ ∥ A–A</td><td>x₁₄ ∥ D–D</td></tr>
+        <tr><th>מה מעתיקים</th><td style="color:#6cc1ff">עומק, מ־x₁₂ במבט העל</td><td style="color:#5fd68c">גובה, מ־x₁₂ בחזית</td></tr>
+      </table>
+      <p>החוק האחד מאחורי שניהם: הלוח שבו העקבה היא קו נשאר, ומה שנשמר הוא המרחק ממנו.</p>
+      <p><a href="notebook-dd.html">לתרגיל הבית D–D ›</a></p>
+    </details>
+    <section class="nb-objective" aria-label="הנתון ומטרת הסעיף">
+      <p><strong>נתון</strong> <span id="nbGiven"></span></p>
+      <p><strong>דרוש</strong> <span id="nbGoal"></span></p>
+      <p id="nbTarget"></p>
+      <button id="nbPreview" type="button">הצג את תוצאת הסעיף</button>
+      <button id="nbPartClean" type="button">שרטוט נקי לסעיף</button>
+    </section>
+    <div class="nb-top"><span id="nbChapter" class="chapter"></span><span id="nbBadge" class="badge"></span></div>
+    <h2 id="nbTitle"></h2>
+    <p id="nbTool" class="tool"></p>
+    <p id="nbNote" class="note"></p>
+    <details open><summary id="nbHowTitle">לפני שמשרטטים</summary><dl id="nbHow" class="how"></dl></details>
+    <div class="nb-nav">
+      <button id="nbPrev" type="button">הקודם</button>
+      <button id="nbCheck" type="button" class="primary" hidden>בדוק את הפעולה שלי</button>
+      <button id="nbNext" type="button" class="primary">הבא</button>
+      <button id="nbReplay" type="button">שחזר פעולה</button>
+    </div>
+    <div class="progress"><div id="nbBar"></div></div>
+    <p id="nbCount" class="count"></p>
+    <p id="nbProgress" class="nb-progress"></p>
+    <p id="nbCourse" class="count" hidden></p>
+    <details class="modelbox" id="nbModelBox"><summary>סיבוב המודל ובדיקת הצלע</summary><div id="nbModel"></div><label class="yaw">סיבוב המודל <input id="nbYaw" type="range" min="-180" max="180" value="35"></label><p id="nbModelCap" class="count"></p></details>
+    <fieldset class="opts">
+      <legend>תצוגה</legend>
+      <label>אופן לימוד <select id="nbMode"><option value="guided">בנייה מודרכת</option><option value="practice">תרגול עצמאי</option></select></label>
+      <label><input id="nbAux" type="checkbox" checked> קווי עזר</label>
+      <label><input id="nbBw" type="checkbox"> שחור־לבן (שרטוט הנדסי)</label>
+      <label>זום <select id="nbZoom"><option value="fit">כל הגיליון</option><option value="focus">על הפעולה</option></select></label>
+      <label>מסלול <select id="nbPath"><option value="main">סעיפים א׳ וב׳</option><option value="full">עם מבט שלישי כעזר לימודי</option></select></label>
+      <label>קפיצה לפרק <select id="nbJump"></select></label>
+      <button id="nbFull" type="button">הצג את כל קווי העזר על גיליון אחד (כמו במחברת)</button>
+      <label>סיבוב החתך הסופי להבנה <input id="nbRot" type="range" min="-180" max="180" value="0"><output id="nbRotVal">0°</output></label>
+      <button id="nbRotReset" type="button">איפוס סיבוב (הגאומטריה לא משתנה)</button>
+      <button id="nbClean" type="button">הצג שרטוט נקי (סוף, בלי קווי עזר)</button>
+    </fieldset>
+    <p class="hint">מקשים: ‹ הבא · › הקודם. עושים כל פעולה בדף בעצמך לפני שלוחצים הבא. פעולה מסומנת ״עזר לימודי״ אינה נדרשת בהגשה.</p>
+  </section>
+  <section class="nb-sheet" id="nbSheetWrap" aria-label="גיליון השרטוט"></section>
+</main>
+<script type="module" src="core/notebook-app.mjs"></script>
+<script type="module" src="core/dd-intro.mjs"></script>
+<script type="module" src="core/labels.mjs"></script>
+</body>
+</html>

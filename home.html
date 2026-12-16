@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>מעבדת גרפיקה הנדסית · מה פותחים?</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: #e8eef6; font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  .sub { margin: 4px 0 18px; color: #9fb0c3; }
+  #q { width: 100%; padding: 12px 14px; font: inherit; color: inherit; background: #131a23; border: 1px solid #33465c; border-radius: 10px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
+  .chips button { font: inherit; color: inherit; background: #131a23; border: 1px solid #33465c; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .chips button[aria-pressed=true] { background: #2b4a77; border-color: #7fb2f5; }
+  .group { margin-top: 26px; }
+  .group h2 { margin: 0 0 10px; font-size: 1.1rem; color: #f5b971; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+  .card { border: 1px solid #33465c; border-radius: 12px; background: #131a23; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card b { display: block; }
+  .card small { display: block; color: #9fb0c3; margin-top: 2px; }
+  .go { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+  .go a { color: inherit; text-decoration: none; background: #1d2a3a; border: 1px solid #33465c; border-radius: 8px; padding: 7px 12px; font-size: .9rem; }
+  .go a:first-child { background: #2b4a77; border-color: #4d79b3; }
+  .go a:hover, .go a:focus-visible, .chips button:hover, .chips button:focus-visible, #q:focus-visible { border-color: #7fb2f5; outline: none; }
+  [hidden] { display: none !important; }
+  #none { color: #9fb0c3; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>מה פותחים היום?</h1>
+  <p class="sub">כל השיעורים והתרגילים של המעבדה במקום אחד. מחפשים, או בוחרים נושא.</p>
+  <input id="q" type="search" placeholder="חיפוש: חתך, D–D, פירמידה, שקופית 13…" aria-label="חיפוש תרגיל" autofocus>
+  <div class="chips" id="chips" role="group" aria-label="סינון לפי נושא"></div>
+  <main id="list"></main>
+  <p id="none" hidden>לא נמצא תרגיל כזה. אפשר לנסות מילה אחרת.</p>
+</div>
+<script type="module">
+import { exercises } from './topics/catalog.mjs';
+import { ITEMS } from './topics/lecture7-data.mjs';
+const l7 = i => [i.title, '', [['פתח', `lecture7.html?item=${i.id}`]]];
+const ch = (hash, title, sub) => [title, sub, [['פתח', 'lecture8.html#' + hash]]];
+const groups = [
+  ['הרצאה 8 · חתכים · השיעור', [
+    ch('a', 'א · למה חותכים', 'מבט רגיל מול חתך'), ch('b', 'ב · החוקים', 'שקופית 6'),
+    ch('c', 'ג · הגוף נחתך', 'תלת־ממד: להזיז את המישור ולהפריד חצאים'), ch('d', 'ד · חתך ישר ביד', 'שקופיות 12–14'),
+    ch('e', 'ה · גודל אמיתי', 'מתי צריך החלפת לוחות'), ch('f', 'ו · לחשוב על A–A לפני שמשרטטים', 'שקופית 15'),
+    ch('g', 'ז · A–A מול D–D', 'שקופית 16 והחוק הכללי'), ch('h', 'שיטות פתרון', 'מה עושים כשנתקעים'),
+  ]],
+  ['תרגילי חתך · פתרון במחברת', [
+    ['חתך A–A · שיטת התחנות', 'הרצאה 8, שקופית 15 · השיטה של ד״ר פופוב', [['השיעור', 'stations.html'], ['פתרון צעד־צעד', 'notebook-aa-stations.html'], ['תרגול עצמאי', 'notebook-aa-stations.html?mode=practice']]],
+    ['חתך A–A · החלפת לוחות x₂₄', 'אותו תרגיל, השיטה החלופית', [['פתרון צעד־צעד', 'notebook-aa.html'], ['תרגול עצמאי', 'notebook-aa.html?mode=practice']]],
+    ['חתך D–D · גדם פירמידה וצלעות', 'חוברת עמ׳ 36, תרגיל הבית של הרצאה 8', [['פתרון צעד־צעד', 'notebook-dd.html'], ['תרגול עצמאי', 'notebook-dd.html?mode=practice']]],
+    ['חתך A–A · פירמידה עם כיס', 'תרגיל בית 6, שאלה 1', [['פתרון צעד־צעד', 'notebook.html'], ['תרגול עצמאי', 'notebook.html?mode=practice']]],
+    ['תרגיל בית 6', 'פתרון מודרך של המטלה', [['פתח', 'homework6.html']]],
+  ]],
+  ['הרצאה 7 · השלמת היטלים', ITEMS.filter(i => i.id.startsWith('grid')).map(l7)],
+  ['הרצאה 7 · חתכים', ITEMS.filter(i => !i.id.startsWith('grid')).map(l7)],
+  ['היטלים ואיזומטריה', exercises.map(e => [e.label, e.description, [
+    ['היטלים', `./?exercise=${e.id}&part=projections`], ['איזומטריה', `./?exercise=${e.id}&part=iso`],
+    ['תרגול עצמאי', `./?exercise=${e.id}&part=projections&mode=practice`]]])],
+];
+const el = (tag, props = {}, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const list = document.getElementById('list'), chips = document.getElementById('chips'), q = document.getElementById('q');
+let only = -1;
+const buttons = ['הכול', ...groups.map(g => g[0])].map((name, k) => {
+  const b = el('button', { type: 'button', textContent: name, onclick: () => { only = k - 1; show(); } });
+  chips.append(b); return b;
+});
+const sections = groups.map(([name, cards]) => list.appendChild(el('section', { className: 'group' }, [
+  el('h2', { textContent: name }),
+  el('div', { className: 'grid' }, cards.map(([title, sub, links]) => el('article', { className: 'card' }, [
+    el('div', {}, [el('b', { textContent: title }), ...(sub ? [el('small', { textContent: sub })] : [])]),
+    el('div', { className: 'go' }, links.map(([t, href]) => el('a', { textContent: t, href }))),
+  ]))),
+])));
+const norm = s => s.toLowerCase().replace(/[–־-]/g, '');
+function show() {
+  const words = norm(q.value).split(/\s+/).filter(Boolean);
+  let any = false;
+  sections.forEach((s, k) => {
+    let n = 0;
+    for (const c of s.querySelectorAll('.card')) {
+      const text = norm(groups[k][0] + ' ' + c.textContent);
+      c.hidden = !words.every(w => text.includes(w)); n += !c.hidden;
+    }
+    s.hidden = !n || (only >= 0 && only !== k); any ||= !s.hidden;
+  });
+  buttons.forEach((b, k) => b.setAttribute('aria-pressed', k - 1 === only));
+  document.getElementById('none').hidden = any;
+}
+q.oninput = show; show();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>שיטת התחנות · חתך בגודל אמיתי</title>
+<style>
+  :root { --ink: #eef3fa; --dim: #9fb0c3; --trace: #ff91bf; --x: #f4ad62; --y: #6cc1ff; --plate: #ffe080; --bg: #0e131a; --panel: #131a23; --line: #33465c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.75 system-ui, "Segoe UI", Arial, sans-serif; }
+  header { display: flex; gap: 16px; align-items: baseline; padding: 12px 18px; border-bottom: 1px solid #263140; flex-wrap: wrap; }
+  header h1 { font-size: 1.2rem; margin: 0; }
+  a { color: #8ec5ff; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 16px 90px; }
+  section { padding: 26px 0; border-bottom: 1px solid #263140; scroll-margin-top: 8px; }
+  h2 { font-size: 1.35rem; margin: 0 0 8px; line-height: 1.35; }
+  p { margin: 8px 0; max-width: 68ch; }
+  .fig { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 14px 0; }
+  .fig svg { width: 100%; height: auto; display: block; max-height: 62vh; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: .92rem; }
+  .row input[type=range] { flex: 1; min-width: 140px; accent-color: var(--trace); }
+  button { font: inherit; font-size: .92rem; color: inherit; background: #1b2430; border: 1px solid #42566d; border-radius: 8px; padding: 7px 12px; min-height: 36px; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: #8ec5ff; outline: none; }
+  button[aria-pressed=true] { background: #224777; border-color: #739acc; }
+  .say { min-height: 1.75em; color: var(--plate); }
+  .ask { border-inline-start: 3px solid var(--plate); padding-inline-start: 14px; margin: 18px 0; }
+  .ask b { display: block; margin-bottom: 8px; }
+  .ask .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask button.ok { background: #14532d; border-color: #4ade80; } .ask button.no { background: #4c1d1d; border-color: #f87171; }
+  .ask output { display: block; margin-top: 8px; min-height: 1.75em; }
+  .go { display: inline-block; background: #2563eb; border: 1px solid #3b82f6; color: #fff; text-decoration: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; margin: 6px 0 6px 6px; }
+  .go.alt { background: #1b2430; border-color: #42566d; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 10px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; }
+  th { color: #acc7e5; font-weight: 600; }
+  svg .body { stroke: #8fa0b5; stroke-width: 1.6; fill: none; }
+  svg .tr { stroke: var(--trace); stroke-width: 2.4; fill: none; }
+  svg .tr.ghost { opacity: .28; }
+  svg .st { fill: var(--panel); stroke: var(--trace); stroke-width: 2.2; }
+  svg .v { fill: var(--plate); }
+  svg .sec { stroke: var(--plate); stroke-width: 2.4; fill: rgba(255,224,128,.12); stroke-linejoin: round; }
+  svg .sec.other { stroke: var(--y); fill: rgba(108,193,255,.14); }
+  svg .u { stroke: var(--trace); stroke-width: 4; } svg .depth { stroke: var(--y); stroke-width: 3; }
+  svg .wrong { stroke: var(--x); stroke-width: 3.5; stroke-dasharray: 8 5; }
+  svg .aux { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 5 4; fill: none; }
+  svg .compass { stroke: var(--plate); stroke-width: 2; fill: none; }
+  svg text { fill: var(--ink); font-size: 15px; text-anchor: middle; direction: ltr; unicode-bidi: isolate; }
+  svg text.t-tr { fill: var(--trace); } svg text.t-y { fill: var(--y); } svg text.t-x { fill: var(--x); } svg text.t-p { fill: var(--plate); }
+</style>
+</head>
+<body>
+<header>
+  <a href="home.html">‹ כל התרגילים</a>
+  <h1>שיטת התחנות: חתך בגודל אמיתי, כמו שד״ר פופוב פותר</h1>
+</header>
+<main>
+<section>
+  <p>ביקשו ממך את החתך A–A בגודלו האמיתי, והמישור נטוי. אפשר להחליף לוחות עם ציר אלכסוני, ואפשר לעשות מה שהמרצה עשה על הלוח: לקחת את הקו הנטוי, <b>להשכיב אותו</b>, ולבנות הכול עם אנכים ואופקיים. נבין קודם למה זה מותר, ואחר כך נשרטט.</p>
+  <a class="go" href="notebook-aa-stations.html">לפתרון במחברת, צעד־צעד</a>
+  <a class="go alt" href="notebook-aa-stations.html?mode=practice">לנסות לבד</a>
+</section>
+
+<section id="stations">
+  <h2>1. תחנה היא לא קודקוד</h2>
+  <p>הולכים על העקבה הוורודה משמאל לימין ועוצרים בכל מקום שבו היא חוצה קו של הגוף. יש שבע עצירות, והמרצה קורא להן לפי הסדר <b dir="ltr">1, 2, 3, 6, 7, 4, 5</b>. כל עצירה היא <b>תחנה</b>. מאחורי תחנה אחת מסתתרים בדרך כלל כמה <b>קודקודים</b> של הגוף, בעומקים שונים.</p>
+  <div class="ask" data-ok="2"><b>לפני שאתה ממשיך: תחנה 3 יושבת על השוק השמאלית של גדם הפירמידה, ועל הפאה הזאת נשענת צלע חיזוק. כמה קודקודים יש בה?</b>
+    <div class="opts"><button>אחד</button><button>שניים</button><button>ארבעה</button></div>
+    <output data-why="ארבעה. השוק היא פאה שנראית מהחוד: שתי צלעות פינה של הגדם, ושני קווי מפגש של צלע החיזוק עם הפאה. בחזית כולם נופלים על אותה נקודה."></output></div>
+</section>
+
+<section id="rotate">
+  <h2>2. משכיבים את העקבה. מה השתנה?</h2>
+  <p>הזז את המחוון. הקו מסתובב סביב תחנה 1 עד שהוא אופקי, ועובר ימינה למקום פנוי. תסתכל על המספר שמתחת: המרחק מ־1 עד התחנה שבחרת. <b>הכיוון משתנה כל הזמן. המרחק לא זז אף פעם.</b></p>
+  <div class="fig">
+    <svg id="figRot" viewBox="-30 -20 1000 330" role="img" aria-label="עקבת A–A עם שבע תחנות מסתובבת למצב אופקי"></svg>
+    <div class="row"><button id="rotPlay" type="button">▶ השכב את הקו</button><input id="rotT" type="range" min="0" max="1000" value="0" aria-label="כמה הקו מושכב"></div>
+    <div class="row" id="rotPick" role="group" aria-label="תחנה למדידה"></div>
+    <p class="say" id="rotSay" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="compass">
+  <h2>3. על הדף אין אנימציה. יש מחוגה</h2>
+  <p>במחברת עושים את אותו סיבוב בשלוש תנועות: פותחים מחוגה מ־1 עד התחנה <b>לאורך הקו הוורוד</b>, מניחים את החוד ב־1 שעל הציר החדש, ומסמנים. בחר תחנה ועבור בין השלבים. אחר כך לחץ על ״הטעות״ ותראה מה קורה למי שמודד אופקית.</p>
+  <div class="fig">
+    <svg id="figComp" viewBox="-30 -20 1000 330" role="img" aria-label="העתקת מרחק תחנה במחוגה"></svg>
+    <div class="row" id="compPick" role="group" aria-label="תחנה להעתקה"></div>
+    <div class="row" role="group" aria-label="שלב המחוגה">
+      <button data-phase="0" type="button">א · מודדים</button><button data-phase="1" type="button">ב · מעבירים</button><button data-phase="2" type="button">ג · מסמנים</button><button data-phase="3" type="button">ד · בודקים</button>
+      <button id="compWrong" type="button" aria-pressed="false">הטעות: למדוד אופקית</button>
+    </div>
+    <p class="say" id="compSay" aria-live="polite"></p>
+  </div>
+  <p><b>ולמה תמיד מ־1?</b> אם מודדים בשרשרת, 1–2, 2–3, 3–6 וכן הלאה, כל תחנה יורשת את הטעות של קודמתה. עם טעות יד של חצי מילימטר, תחנה 5 יכולה לצאת מוזזת ב־3 מילימטר. כשכל המדידות יוצאות מתחנה 1, אף תחנה לא טועה ביותר מחצי.</p>
+  <div class="ask" data-ok="1"><b>בתרגיל אחר העקבה נטויה ב־60° לאופק, והמרחק האופקי בין תחנה 1 לתחנה 2 הוא 30 מ״מ. כמה יהיה ביניהן על ציר u?</b>
+    <div class="opts"><button>30 מ״מ</button><button>60 מ״מ</button><button>15 מ״מ</button></div>
+    <output data-why="60. המרחק האופקי הוא רק ההיטל של המרחק האמיתי: 30 = 60·cos60°. על u מניחים את האורך לאורך העקבה."></output></div>
+</section>
+
+<section id="uv">
+  <h2>4. החוקיות: שני צירים שחיים בתוך המישור</h2>
+  <p>כדי לשרטט צורה שטוחה, לכל נקודה בה צריך שני מספרים, בשני כיוונים מאונכים <b>שמונחים בתוך הצורה</b>. במישור A–A יש לנו שני כיוונים כאלה:</p>
+  <p><b style="color:var(--trace)">u</b>: לאורך העקבה. העקבה מקבילה ל־Π₂, ולכן את u מודדים בחזית באורך אמיתי.<br>
+     <b style="color:var(--y)">v</b>: לעומק. העומק מקביל ל־Π₁, ולכן את v רואים במבט העל באורך אמיתי.</p>
+  <p>שים לב ש־<b>u הוא לא ציר x של הגוף</b>. x אופקי. u עולה יחד עם המישור. ומבט העל מראה לך x, ולכן הוא מכווץ את החתך. כשאתה מחליף את x ב־u ומשאיר את v כמו שהוא, אתה מקבל את הצורה האמיתית. זו כל השיטה.</p>
+  <div class="fig">
+    <svg id="figUV" viewBox="-240 -275 1080 740" role="img" aria-label="קודקוד אחד בחזית, במבט העל ובחתך האמיתי"></svg>
+    <div class="row"><label for="uvN">בחר קודקוד</label><input id="uvN" type="range" min="1" max="24" value="5"></div>
+    <p class="say" id="uvSay" aria-live="polite"></p>
+  </div>
+  <div class="ask" data-ok="0"><b>שני קודקודים של אותה תחנה. מה משותף להם בחתך האמיתי?</b>
+    <div class="opts"><button>אותו u, ולכן אותו אנך</button><button>אותו v, ולכן אותו קו אופקי</button><button>כלום</button></div>
+    <output data-why="אותה תחנה = אותו מקום לאורך העקבה = אותו u. מה שמבדיל ביניהם הוא העומק v, ואותו מביא מבט העל."></output></div>
+</section>
+
+<section id="compare">
+  <h2>5. שתי שיטות, צורה אחת</h2>
+  <p>בצהוב החתך משיטת התחנות. בכחול החתך מהחלפת הלוחות עם x₂₄, כפי שהוא יושב בגיליון שלו, באלכסון. הזז את המחוון: מסובבים ומזיזים את הכחול, בלי למתוח ובלי לשנות קנה מידה.</p>
+  <div class="fig">
+    <svg id="figCmp" viewBox="0 0 1000 520" role="img" aria-label="החתך משיטת החלפת הלוחות מסתובב אל החתך משיטת התחנות"></svg>
+    <div class="row"><button id="cmpPlay" type="button">▶ הנח זה על זה</button><input id="cmpT" type="range" min="0" max="1000" value="0" aria-label="כמה הצורות מקורבות"></div>
+    <p class="say" id="cmpSay" aria-live="polite"></p>
+  </div>
+  <p>פרט אחד למי שמשווה מספרים: פריסת x₂₄ הקיימת פותחת את Π₄ כלפי מעלה, ולכן היא מראה את הפאה מהצד השני, והחצי הקדמי והאחורי מחליפים בה מקום. הגוף הזה סימטרי, אז הצורה זהה. בגוף לא סימטרי, בדוק תמיד מול החצים של A. שיטת התחנות, כשמניחים את החתך מימין למבט העל, שומרת את ״קדימה זה למטה״ בלי לחשוב על זה.</p>
+</section>
+
+<section id="when">
+  <h2>6. בתרגיל הבא: איך מזהים, ומה מעבירים</h2>
+  <p>שאלה אחת מחליטה: <b>באיזה מבט המישור הוא קו?</b> שם יושבת העקבה, שם התחנות, ושם מודדים את u. את v מביאים מהמבט השני.</p>
+  <table>
+    <tr><th></th><th>A–A, שקופית 15</th><th>D–D, שקופית 16</th></tr>
+    <tr><th>העקבה הנטויה</th><td>בחזית Π₂</td><td>במבט העל Π₁</td></tr>
+    <tr><th>התחנות נקראות</th><td>בחזית</td><td>במבט העל</td></tr>
+    <tr><th>u: מרחק לאורך העקבה</th><td>נמדד ב־Π₂</td><td>נמדד ב־Π₁</td></tr>
+    <tr><th>v: מה מעבירים</th><td style="color:var(--y)">עומק, ממבט העל</td><td style="color:#5fd68c">גובה, מהחזית</td></tr>
+    <tr><th>איפה נוח לשים את החתך</th><td>מימין למבט העל, והעומקים עוברים אופקית</td><td>מימין לחזית, והגבהים עוברים אופקית</td></tr>
+  </table>
+  <p>התנאי לשיטה: המישור ניצב לאחד משני הלוחות הנתונים, כלומר הוא קו באחד המבטים. אם הוא נטוי לשניהם, אין מבט שבו u נראה באמת, וצריך קודם החלפת לוחות.</p>
+  <div class="ask" data-ok="2"><b>תרגיל שלא ראית: פריזמה משושה, ועקבה אלכסונית B–B מצוירת במבט העל. מה הפעולה הראשונה אחרי סימון התחנות?</b>
+    <div class="opts"><button>להשכיב את קו החזית x₁₂</button><button>להעביר עומקים אופקית ממבט העל</button><button>למדוד את התחנות לאורך B–B במבט העל ולהניח על ציר u</button></div>
+    <output data-why="העקבה במבט העל, אז שם u נראה באמת. מודדים לאורך B–B, מניחים על ציר u, ומה שיבוא אחר כך מהחזית הם הגבהים."></output></div>
+  <div class="ask" data-ok="1"><b>השלם את הפתרון של D–D: ציר u מוכן והאנכים ירדו. מאיפה מגיע v של כל קודקוד?</b>
+    <div class="opts"><button>מהמרחק מ־x₁₂ במבט העל</button><button>בקו אופקי מהקודקוד בחזית, כי v כאן הוא גובה</button><button>מהמרחק האופקי בין התחנות</button></div>
+    <output data-why="ב־D–D המישור אנכי, אז הכיוון השני שלו הוא הגובה z. הגובה נראה באמת בחזית, ולכן הקו האופקי יוצא משם."></output></div>
+  <p>לפתרון הקיים של D–D (בהחלפת לוחות): <a href="notebook-dd.html">תרגיל D–D ›</a></p>
+</section>
+
+<section>
+  <h2>עכשיו תשרטט</h2>
+  <p>פתח מחברת. בפתרון המודרך התחנה הראשונה מוסברת עד הסוף, תחנה 3 ו־6 מודגמות, ואת 2, 4, 5, 7 אתה עושה ורק משווה. אם נתקעת, ״הקודם״ מחזיר אותך להדגמה.</p>
+  <a class="go" href="notebook-aa-stations.html">לפתרון במחברת, צעד־צעד</a>
+  <a class="go alt" href="notebook-aa-stations.html?mode=practice">לנסות לבד</a>
+  <a class="go alt" href="notebook-aa.html">השיטה השנייה: x₂₄</a>
+</section>
+</main>
+<script type="module" src="core/stations-app.mjs"></script>
+<script type="module" src="core/labels.mjs"></script>
+</body>
+</html>

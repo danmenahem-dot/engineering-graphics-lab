@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>הרצאה 8 · חתכים</title>
+<style>
+:root { --bg:#0e131a; --panel:#131a23; --line:#263140; --ink:#e8edf3; --dim:#9fb0c3; --blue:#8ec5ff; --x:#f4ad62; --y:#6cc1ff; --z:#5fd68c; --cut:#ff91bf; --hl:#ffe080; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",sans-serif; line-height:1.75; }
+[hidden] { display:none !important; }
+header { display:flex; gap:16px; align-items:baseline; padding:10px 18px; border-bottom:1px solid var(--line); }
+header h1 { font-size:1.15rem; margin:0; } header a, main a { color:var(--blue); }
+header a { text-decoration:none; }
+.ch-nav { position:sticky; top:0; z-index:5; display:flex; gap:6px; padding:8px 12px; background:var(--bg); border-bottom:1px solid var(--line); overflow-x:auto; }
+.ch-nav a { white-space:nowrap; color:var(--dim); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; font-size:.88rem; }
+.ch-nav a[aria-current=true] { color:#fff; background:#1d4ed8; border-color:#3b82f6; }
+main { max-width:980px; margin:0 auto; padding:8px 18px 70px; }
+h2 { font-size:1.45rem; line-height:1.35; margin:26px 0 6px; } h3 { font-size:1.1rem; margin:30px 0 4px; }
+.src { color:var(--dim); font-size:.82rem; margin:0; }
+p { max-width:72ch; margin:12px 0; }
+.kind { display:inline-block; font-size:.74rem; padding:0 9px; border-radius:999px; background:#1b2937; color:var(--blue); margin-top:26px; }
+.kind + h3 { margin-top:4px; }
+.fig { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; margin:14px 0; }
+.fig svg { display:block; width:100%; height:auto; max-height:62vh; }
+.row { display:flex; gap:10px 16px; flex-wrap:wrap; align-items:center; margin:8px 0; font-size:.88rem; }
+.row input[type=range] { flex:1; min-width:140px; accent-color:#3b82f6; }
+.two { display:grid; grid-template-columns:1.25fr 1fr; gap:12px; align-items:start; }
+@media (max-width:760px) { .two { grid-template-columns:1fr; } }
+button, select { background:#1b2430; color:inherit; border:1px solid #34445a; border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; }
+button[aria-pressed=true] { background:#1d4ed8; border-color:#3b82f6; }
+button:disabled { opacity:.4; cursor:default; }
+.btn { display:inline-block; background:#2563eb; border:1px solid #3b82f6; color:#fff !important; text-decoration:none; border-radius:10px; padding:10px 16px; font-weight:600; margin:6px 0; }
+.ask { border-inline-start:3px solid var(--hl); padding:4px 14px 2px; margin:18px 0; }
+.ask b.q { display:block; margin-bottom:8px; }
+.ask button { margin:0 0 6px 4px; }
+.ask button.right, .shape.right { border-color:var(--z); background:#10301f; }
+.ask button.wrong, .shape.wrong { border-color:#e0707a; background:#33171b; }
+.ask-out { font-size:.93rem; color:var(--dim); margin:6px 0; }
+.law { border:1px solid var(--line); border-radius:10px; padding:8px 14px; margin:8px 0; background:var(--panel); }
+.law summary { cursor:pointer; font-weight:600; } .law p { margin:8px 0 4px; }
+.note { background:#1a2030; border:1px dashed #3b4c63; border-radius:10px; padding:10px 14px; font-size:.93rem; }
+.note p { margin:6px 0; }
+table { border-collapse:collapse; width:100%; font-size:.9rem; margin:12px 0; }
+th, td { border:1px solid var(--line); padding:7px 9px; text-align:start; vertical-align:top; } th { background:var(--panel); }
+.cx { color:var(--x); } .cy { color:var(--y); } .cz { color:var(--z); }
+.legend { display:flex; gap:16px; font-size:.82rem; }
+.next { display:flex; justify-content:space-between; margin-top:40px; }
+svg .edge { stroke:var(--ink); stroke-width:2; fill:none; stroke-linejoin:round; }
+svg path.edge[fill], svg polygon.edge[fill] { fill:url(#h45); }
+svg path.edge[fill=none], svg rect.edge[fill=none] { fill:none; }
+svg .edge.thin { stroke-width:1.2; }
+svg .hid { stroke:var(--ink); stroke-width:1.4; stroke-dasharray:7 5; fill:none; }
+svg .axis { stroke:var(--dim); stroke-width:.9; stroke-dasharray:12 3 2 3; fill:none; }
+svg .cutline { stroke:var(--cut); stroke-width:1.6; stroke-dasharray:14 4 2 4; fill:none; }
+svg .arrow { stroke:var(--cut); stroke-width:2; marker-end:url(#ah); fill:none; }
+svg .ahead { fill:var(--cut); }
+svg .hl45 { stroke:var(--ink); stroke-width:.8; opacity:.75; fill:none; }
+svg .aux { stroke-width:1; fill:none; } svg .aux.x { stroke:var(--x); } svg .aux.y { stroke:var(--y); } svg .aux.z { stroke:var(--z); }
+svg .sect { stroke:var(--cut); stroke-width:2.6; fill:none; } svg .sect.faint { stroke-width:1.3; opacity:.6; }
+svg text.t { fill:var(--ink); font:600 13px system-ui,"Segoe UI",sans-serif; text-anchor:middle; direction:rtl; }
+svg text.t.big { font-size:18px; } svg text.t.small { font-size:11px; fill:var(--dim); }
+#figB [data-law] { transition:opacity .2s; }
+#figB [data-law].on { filter:drop-shadow(0 0 3px var(--hl)) drop-shadow(0 0 2px var(--hl)); }
+#figErr circle { fill:transparent; stroke:transparent; stroke-width:2.5; cursor:crosshair; }
+#figErr circle.found { stroke:var(--z); stroke-dasharray:6 4; }
+#figC { touch-action:none; cursor:grab; } #figC svg { min-height:260px; }
+#figC .f { stroke-width:.35; stroke-linejoin:round; cursor:pointer; }
+#figC .f.cutface { fill:#e06c8c; stroke:#e06c8c; }
+#figC .f.sel { fill:var(--hl) !important; stroke:var(--hl) !important; }
+#figC .plane { fill:#ff91bf; fill-opacity:.16; stroke:var(--cut); stroke-width:.7; pointer-events:none; }
+#figC .voidface { fill:#6cc1ff; fill-opacity:.28; stroke:var(--y); stroke-width:.8; stroke-dasharray:3 2; cursor:pointer; }
+#figC .voidface.sel { fill:var(--hl); fill-opacity:.45; }
+#figC .axis, #figC2 .axis { stroke-width:.5; }
+#figC2 .edge { stroke-width:.9; } #figC2 .hl45 { stroke-width:.5; }
+#figC2 .r2 { cursor:pointer; } #figC2 .r2.mat:not(.sel) { fill:url(#h45s); } #figC2 .r2.sel { fill:var(--hl); fill-opacity:.5; }
+#figC2 .hitline { stroke:transparent; stroke-width:6; cursor:pointer; } #figC2 .hitline.sel { stroke:var(--hl); stroke-opacity:.65; stroke-width:3; }
+#figC2 text.t.small { font-size:7px; }
+#cSay { min-height:3.6em; font-size:.93rem; color:var(--hl); margin:8px 0 0; }
+#dQ { font-weight:700; margin:4px 0; } #dT { min-height:4.5em; }
+#figComp .cell { fill:transparent; cursor:pointer; }
+#figComp .cell.hatched { fill:url(#h45); }
+#figComp .cell:hover { stroke:var(--blue); stroke-width:1; }
+#figComp .cell.bad { stroke:#e0707a; stroke-width:3; }
+#figF { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+@media (max-width:760px) { #figF { grid-template-columns:repeat(2,1fr); } }
+.shape { padding:6px; } .shape svg { max-height:200px; } .shape span { font-weight:700; }
+.slides { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .slides img { width:100%; border-radius:8px; background:#fff; }
+.slides figure { margin:0; } .slides figcaption { font-size:.82rem; color:var(--dim); }
+@media (max-width:600px) { .slides { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="h45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" class="hl45"/></pattern><pattern id="h45s" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V4" class="hl45"/></pattern><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" class="ahead"/></marker></defs></svg>
+<header>
+  <a href="lab.html">‹ המעבדה</a>
+  <h1>הרצאה 8 · חתכים</h1>
+</header>
+<nav class="ch-nav" aria-label="פרקי השיעור">
+  <a href="#a">א · למה חותכים</a>
+  <a href="#b">ב · החוקים</a>
+  <a href="#c">ג · הגוף נחתך</a>
+  <a href="#d">ד · חתך ישר ביד</a>
+  <a href="#e">ה · גודל אמיתי</a>
+  <a href="#f">ו · תרגיל A–A</a>
+  <a href="#g">ז · תרגיל בית D–D</a>
+  <a href="#h">שיטות פתרון</a>
+</nav>
+<main>
+
+<section class="chapter-page" id="a">
+  <p class="src">פרק א · הרצאה 8, שקופית 3</p>
+  <h2>למה בכלל צריך חתכים?</h2>
+  <span class="kind">הסבר מושגי</span>
+  <p>בוא נתחיל ממשהו קצת מעצבן. מישהו מניח לך על השולחן שרטוט של חלק מכני ואומר: ״תייצר לי את זה״. מבחוץ זה מלבן. מלבן פשוט לגמרי. אבל בתוך המלבן יש כל מיני קווים מקווקווים, ואתה צריך להבין מהם איזה חור לקדוח, באיזה קוטר, ועד איזה עומק.</p>
+  <p>תסתכל עליו. אני לא מגלה לך עדיין מה יש בפנים.</p>
+  <div class="fig">
+    <div id="figA"></div>
+    <div class="row"><label><input type="checkbox" id="aToggle"> פתח את הגוף</label> <b id="aLabel"></b></div>
+  </div>
+  <div class="ask">
+    <b class="q">לפני שאתה פותח: מה יש בפנים?</b>
+    <button type="button" data-why="זה מה שהרבה אנשים רואים, כי העין מחברת את הקווים החיצוניים. אבל שים לב שהרוחב משתנה יותר מפעם אחת, וגם חוזר ומתרחב. נסה שוב.">קדח אחד ישר</button>
+    <button type="button" data-why="קרוב, יש פה מדרגות. אבל קדח מדורג רק הולך ונהיה צר, ופה אחרי החלק הצר משהו שוב מתרחב. נסה שוב.">קדח שהולך ונהיה צר</button>
+    <button type="button" data-ok data-why="כן. פתח למעלה, צוואר, תא שמתרחב בתוך הגוף ויציאה צרה למטה. עכשיו הפעל את ״פתח את הגוף״, ושים לב כמה זמן לקח לך לפענח לעומת כמה זמן לוקח לראות.">פתח, צוואר, תא רחב בפנים ויציאה צרה</button>
+  </div>
+  <p>זה כל הסיפור של חתכים. קו מקווקו אומר לך ״יש כאן קצה שאתה לא רואה״, אבל הוא לא אומר לך של מי הקצה, אם הוא קרוב או רחוק, ומה חומר ומה אוויר. שני קווים נסתרים עוד אפשר לפענח. שישה, שמונה, ואתה כבר מנחש. ובייצור, ניחוש עולה כסף.</p>
+  <p>אז עושים דבר די חצוף: מדמיינים שלוקחים מסור, חותכים את החלק לשניים, זורקים את החצי שמפריע ומסתכלים פנימה. מה שהיה מוסתר נהיה גלוי, קווים מקווקווים נהיים רציפים, ואת המקומות שבהם המסור עבר במתכת מסמנים בקווקוו כדי להבדיל אותם מהאוויר.</p>
+  <p>המילה החשובה היא <b>מדמיינים</b>. המרצה כותב את זה במפורש: ״חתך הוא שרטוט דמיוני לצורך הבנת הפרטים הנסתרים בגוף״ (שקופית 7). הגוף נשאר שלם. רק מבט אחד מצויר כאילו הוא פתוח.</p>
+  <div class="next"><span></span><a class="btn" href="#b">ומה הכללים? ‹</a></div>
+</section>
+
+<section class="chapter-page" id="b" hidden>
+  <p class="src">פרק ב · הרצאה 8, שקופיות 6 ו־12</p>
+  <h2>חוקי החתכים, ולמה כל אחד מהם הגיוני</h2>
+  <span class="kind">הסבר מושגי</span>
+  <p>אני לא רוצה שתשנן את שקופית 6. אני רוצה שתוכל להמציא אותה מחדש. יש דרך נחמדה לעשות את זה: תדמיין שאתה שולח את הגיליון למישהו בעיר אחרת, ואין לך טלפון. הוא רואה מבט חתוך. אילו שאלות יהיו לו?</p>
+  <p>כל חוק הוא תשובה לשאלה אחת שלו. פתח אחד־אחד, והמקום שלו בשרטוט יידלק.</p>
+  <div class="fig"><div id="figB"></div></div>
+  <details class="law" data-law="plane"><summary>״במה חתכת?״ · מישור החיתוך</summary>
+    <p>במשטח שטוח אחד. אנחנו בוחרים מישור ולא סתם משטח, כי מישור מוגדר לגמרי בקו אחד על הדף (כשהוא ניצב ללוח), ומה שנחתך בו הוא צורה מישורית שאפשר להציג בלי עיוות. בוחרים אותו כך שיעבור דרך מה שמעניין: בדרך כלל דרך ציר של קדח.</p></details>
+  <details class="law" data-law="line"><summary>״איפה חתכת?״ · קו החתך</summary>
+    <p>במבט שבו רואים את המישור מהחוד, הוא נראה כקו. את הקו הזה מציירים בקו־נקודה. למה לא קו רציף? כי רציף אומר ״יש כאן קצה של הגוף״, ואין כאן שום קצה. ולמה לא מקווקו? כי מקווקו אומר ״קצה מוסתר״. קו־נקודה אומר: זה סימון, לא גאומטריה.</p></details>
+  <details class="law" data-law="arrows"><summary>״מאיזה צד הסתכלת?״ · החצים</summary>
+    <p>אחרי שחתכת יש שני חצאים, ואפשר להסתכל על כל אחד מהם. התמונות עלולות להיות ראי זו של זו. החצים בקצות הקו, מחוץ לגוף, הם העין שלך: הם מצביעים מהצופה אל מה שנשאר. החלק שמאחורי החצים הוא זה שזרקת.</p></details>
+  <details class="law" data-law="letters"><summary>״איזה מהחתכים זה?״ · האותיות</summary>
+    <p>בגיליון אמיתי יש חמישה חתכים. האות ליד החצים והשם מעל או מתחת למבט החתוך (״חתך א–א״, SECTION A–A) מחברים ביניהם. שתי האותיות זהות כי שני הקצוות שייכים לאותו מישור.</p></details>
+  <details class="law" data-law="link"><summary>״איפה המבט הזה על הדף?״ · הקשר בין ההיטלים</summary>
+    <p>חתך הוא מבט לכל דבר, ולכן הוא מציית לאותם חוקי הטלה: המרצה כותב שמטילים אותו ״כמו מבטים, בסיבוב של 90 מעלות מהמבט אותו חתכנו״. בפועל זה אומר שהגבהים או הרוחבים עוברים אליו בקווי צמד, ואתה לא מודד אותם מחדש. ראה את הקווים הירוקים: אותו גובה בחזית ובחתך.</p></details>
+  <details class="law" data-law="hatch"><summary>״איפה יש מתכת?״ · קווקוו ב־45°</summary>
+    <p>בלי קווקוו, מלבן של חומר ומלבן של אוויר נראים אותו דבר על הדף. הקווקוו מסמן רק את המקומות שבהם המישור עבר <em>בתוך</em> חומר. ולמה 45°? כי רוב הקצוות בחלקים מכניים אופקיים או אנכיים, ובאלכסון של 45° אי אפשר לבלבל קו קווקוו עם קצה של הגוף. וגם יש לך משולש בדיוק לזה.</p></details>
+  <details class="law" data-law="bounds"><summary>״עד איפה המתכת?״ · הקווקוו מוקף בקו גוף</summary>
+    <p>חומר נגמר בפאה, ופאה מצוירת כקו. אם שטח מקווקו ״נשפך״ בלי קו שסוגר אותו, אמרת למי שקורא שיש חומר בלי גבול. זו גם בדיקה טובה בשבילך: אם אתה לא מצליח לסגור אזור קווקוו בקווי גוף, כנראה חסר לך קו.</p></details>
+  <details class="law" data-law="nohidden"><summary>״ומה עם מה שעדיין מוסתר?״ · אין קווים נסתרים בחתך</summary>
+    <p>כל הסיבה שחתכנו הייתה להיפטר מהקווים המקווקווים. אם נחזיר אותם, החזרנו את הבלבול. לכן הכלל של המרצה חד, עם סימן קריאה: <b>אין קווים נסתרים בחתך!</b> אם פרט חשוב עדיין מוסתר, זה סימן שצריך עוד מבט או עוד חתך.</p></details>
+
+  <div class="note">
+    <p><b>רגע, אז בתרגילי הפירמידה כן ציירנו קווים מקווקווים. סתירה?</b></p>
+    <p>לא. שם סעיף א׳ מבקש <em>קו חיתוך</em>, על ההיטלים הרגילים של הגוף השלם. בהיטל רגיל, קטע של קו חיתוך שנמצא על פאה אחורית או תחתונה הוא באמת מוסתר, ולכן הוא מקווקו. הכלל ״אין נסתרים״ חל על <em>המבט החתוך</em>, זה שצויר אחרי שפתחנו את הגוף. תשאל תמיד: אני מצייר עכשיו גוף שלם עם סימון עליו, או גוף פתוח?</p>
+  </div>
+
+  <span class="kind">איתור טעויות</span>
+  <h3>עכשיו אתה הבודק</h3>
+  <p>סטודנט הגיש את החתך הזה. יש בו ארבע טעויות. לחץ על המקום שבו אתה חושד (גם מחוץ לשרטוט עצמו שווה לבדוק).</p>
+  <div class="fig"><div id="figErr"></div><p class="ask-out" id="errOut" aria-live="polite"></p></div>
+  <div class="next"><a href="#a">› למה חותכים</a><a class="btn" href="#c">בוא נחתוך משהו ‹</a></div>
+</section>
+
+<section class="chapter-page" id="c" hidden>
+  <p class="src">פרק ג · הרצאה 8, שקופיות 7–11</p>
+  <h2>מה קורה לגוף כשחותכים אותו</h2>
+  <span class="kind">הדגמה</span>
+  <p>זה הגוף מהשקופיות: תיבה מוארכת, מגרעת ריבועית מלמעלה, וקדח עגול שעובר מרצפת המגרעת עד למטה. לפני שאתה נוגע בחתך, סובב אותו בעכבר או באצבע עד שאתה מוצא את הקדח.</p>
+  <div class="two">
+    <div class="fig">
+      <div id="figC"></div>
+      <div class="row"><label for="cPos">מקום המישור</label><input type="range" id="cPos" min="-28" max="28" step="0.5" value="0" dir="ltr"></div>
+      <div class="row"><label for="cSep">הרחקת החלק הקדמי</label><input type="range" id="cSep" min="0" max="120" value="0" dir="ltr"></div>
+      <div class="row"><label for="cMorph">מתלת־ממד לשרטוט</label><input type="range" id="cMorph" min="0" max="1" step="0.01" value="0" dir="ltr"></div>
+      <div class="row">
+        <label><input type="checkbox" id="cPlane" checked> מישור שקוף</label>
+        <label><input type="checkbox" id="cMat" checked> חומר שנחתך</label>
+        <label><input type="checkbox" id="cVoid"> חללים</label>
+      </div>
+      <div class="row"><button type="button" id="cLook">הסתכל בכיוון החץ</button><button type="button" id="cTop">מלמעלה</button><button type="button" id="cHome">גוף שלם</button></div>
+    </div>
+    <div>
+      <div class="fig"><div id="figC2"></div></div>
+      <div class="row">
+        <button type="button" data-pick="mat">חומר</button><button type="button" data-pick="voidPocket">מגרעת</button><button type="button" data-pick="voidBore">קדח</button><button type="button" data-pick="floor">רצפת המגרעת</button><button type="button" data-pick="pocket">דופן מגרעת</button><button type="button" data-pick="bore">דופן קדח</button>
+      </div>
+      <p id="cSay" aria-live="polite"></p>
+    </div>
+  </div>
+  <h3>שלושה ניסויים, לפי הסדר</h3>
+  <p><b>ראשון.</b> משוך את ״הרחקת החלק הקדמי״ לאט. זו שקופית 8: המישור לא משנה כלום בגוף, הוא רק מחלק אותו לשניים. ברגע שהחצי הקדמי זז, רואים את הפנים של החצי שנשאר.</p>
+  <p><b>שני.</b> לחץ ״הסתכל בכיוון החץ״, ואז ״גוף שלם״, ואז גרור את ״מתלת־ממד לשרטוט״. שים לב מה קורה לעומק: הוא נעלם. רצפת המגרעת, שהייתה משטח, נהיית קו. דופן הקדח, שהייתה גליל, נהיית שני קווים. זה כל מה שהיטל עושה.</p>
+  <div class="ask">
+    <b class="q">שלישי, ולפני שאתה נוגע במחוון: מה יקרה לשרטוט אם נזיז את המישור קדימה, כך שהוא עדיין עובר במגרעת אבל כבר לא בקדח?</b>
+    <button type="button" data-why="לא. המגרעת רחבה יותר מהקדח, אז המישור עדיין בתוכה. מה נעלם, ומה נשאר?">הכול ייעלם ונקבל מלבן מלא</button>
+    <button type="button" data-ok data-why="בדיוק. החלל של הקדח נסגר והופך לחומר מקווקו, והמגרעת נשארת. עכשיו גרור את ״מקום המישור״ ותראה. ואם תמשיך עד מחוץ למגרעת, יהיה לך מלבן מלא, חתך נכון לגמרי וחסר ערך לגמרי. בגלל זה חותכים דרך הציר.">המגרעת תישאר, והקדח יתמלא בקווקוו</button>
+    <button type="button" data-why="כמעט, אבל קדח הוא עגול: כשמתרחקים מהציר הוא נהיה צר יותר, ובסוף נעלם. מה יהיה אחרי שהוא נעלם?">שום דבר, החתך לא תלוי במקום המישור</button>
+  </div>
+  <div class="next"><a href="#b">› החוקים</a><a class="btn" href="#d">עכשיו ביד ‹</a></div>
+</section>
+
+<section class="chapter-page" id="d" hidden>
+  <p class="src">פרק ד · הרצאה 8, שקופיות 12–14</p>
+  <h2>חתך ישר רגיל, על הדף שלך</h2>
+  <p>לראות חתך זה נחמד. במבחן אתה צריך לייצר אותו, עם עיפרון. אז ניקח את אותו גוף שסובבת עכשיו, ונשרטט לו חתך A–A כמו בשקופית 14. תוציא מחברת.</p>
+  <span class="kind">שרטוט מודרך</span>
+  <div class="fig">
+    <div id="figD"></div>
+    <p id="dQ"></p>
+    <p id="dT"></p>
+    <div class="row">
+      <button type="button" id="dPrev">הקודם</button>
+      <button type="button" id="dNext">הבא</button>
+      <button type="button" id="dShow" hidden>הראה לי</button>
+      <label>כמה עזרה? <select id="dMode">
+        <option value="full">הדרכה מלאה</option>
+        <option value="hint">רק שאלה מכוונת</option>
+        <option value="self">אני משרטט, אתה בודק</option>
+      </select></label>
+    </div>
+    <div class="legend"><span class="cx">כתום · רוחב</span><span class="cy">כחול · עומק</span><span class="cz">ירוק · גובה</span></div>
+  </div>
+  <p>עבור עליו פעם אחת בהדרכה מלאה. כשזה מרגיש לך מובן מדי, זה הזמן: חזור לצעד 1, העבר ל״רק שאלה מכוונת״, ובפעם השלישית ל״אני משרטט״. אם בשלישית יצא לך אותו שרטוט, אתה יודע חתך ישר.</p>
+  <h3>למה מבט העל נשאר שלם?</h3>
+  <p>זו שאלה שעולה תמיד. חתכנו את הגוף, אז למה במבט העל של שקופית 14 רואים את כל הגוף ולא חצי? כי החיתוך לא קרה. הוא טיעון שעשינו בשביל מבט אחד. מבט העל צריך לענות על שאלה אחרת, איך הגוף נראה מלמעלה ואיפה עובר המישור, ובשביל זה הוא חייב להישאר שלם. רק המבט שעליו כתוב ״חתך A–A״ מצויר פתוח.</p>
+  <span class="kind">בעיית השלמה</span>
+  <h3>גוף שלא ראית. רק הצעד האחרון עליך</h3>
+  <p>כל הקווים של החתך כבר מצוירים. נשארה ההחלטה שהכי קל לטעות בה: לחץ על השטחים שצריכים קווקוו.</p>
+  <div class="fig"><div id="figComp"></div><div class="row"><button type="button" id="compCheck">בדוק</button></div><p class="ask-out" id="compOut" aria-live="polite"></p></div>
+  <span class="kind">קשר ל־SolidWorks 2026</span>
+  <div class="note">
+    <p>אותו רעיון בדיוק יושב בתוכנה, בשני מקומות. בתוך Part, הכפתור <b>Section View</b> (סרגל התצוגה מעל המודל) שם מישור ומסתיר צד אחד, כמו המחוון שהזזת בפרק ג. בתוך Drawing, הפקודה <b>Section View</b> מבקשת ממך קו חתך על מבט קיים, ומייצרת את המבט החתוך עם חצים, אותיות וקווקוו.</p>
+    <p>ושים לב להבדל שחשוב בפרויקט: זה חתך לצורכי <b>תצוגה</b>. שום חומר לא ירד מהחלק, הנפח והמסה לא השתנו, ואין פעולה חדשה בעץ. אם אתה רוצה להסיר חומר באמת, זו פעולה אחרת לגמרי, כמו <b>Extruded Cut</b>.</p>
+  </div>
+  <div class="next"><a href="#c">› הגוף נחתך</a><a class="btn" href="#e">ומה אם המישור נטוי? ‹</a></div>
+</section>
+
+<section class="chapter-page" id="e" hidden>
+  <p class="src">פרק ה · הרצאה 8, שקופיות 4–5 (חזרה על הרצאה 7)</p>
+  <h2>קו חיתוך, גודל אמיתי ומבט חתוך: שלוש שאלות שונות</h2>
+  <span class="kind">הסבר מושגי</span>
+  <p>יש כאן מלכודת של שפה. שלושה דברים נקראים אצלנו ״החתך״, וכשמבקשים אחד ואתה מצייר אחר, איבדת את הסעיף. אז ניקח פירמידה אחת, מישור אחד, ונשאל עליהם שלוש שאלות.</p>
+  <div class="fig">
+    <div class="row"><button type="button" data-e="line">איפה המישור פוגש את הגוף?</button><button type="button" data-e="true">איזו צורה זו באמת?</button><button type="button" data-e="rest">מה נשאר ביד?</button></div>
+    <div id="figE"></div>
+  </div>
+  <p><b>קו החיתוך</b> חי על ההיטלים שכבר נתנו לך. הגוף שלם, ואתה מסמן עליו איפה המישור נכנס ויוצא. <b>הצורה בגודל אמיתי</b> היא רק הפרוסה עצמה, כשמסתכלים עליה בניצב. ו<b>המבט החתוך</b> הוא החלק שנותר, עם קווקוו על הפרוסה ועם כל מה שרואים מעבר לה.</p>
+  <h3>ומתי צריך החלפת לוחות?</h3>
+  <p>שאלה אחת מכריעה: <em>האם יש לי כבר לוח שמקביל למישור החיתוך?</em> אם כן, החתך כבר מצויר בגודלו האמיתי ואין מה לבנות. אם לא, בונים לוח כזה.</p>
+  <div class="ask">
+    <b class="q">מישור חיתוך אופקי, מקביל לבסיס. איפה תראה את הגודל האמיתי?</b>
+    <button type="button" data-ok data-why="כן. מישור אופקי מקביל ל־Π₁, ולכן מבט העל הוא כבר הגודל האמיתי. אין החלפה.">במבט העל, ישירות</button>
+    <button type="button" data-why="בחזית המישור הזה נראה מהחוד, כקו אופקי. איזה לוח מקביל לו?">בחזית, ישירות</button>
+    <button type="button" data-why="אפשר, אבל למה לעבוד? בדוק קודם אם אחד הלוחות הקיימים כבר מקביל למישור.">רק אחרי החלפת לוחות</button>
+  </div>
+  <div class="ask">
+    <b class="q">החתך הישר מפרק ד, דרך הציר. היה שם Π₄?</b>
+    <button type="button" data-ok data-why="נכון. המישור היה מקביל ל־Π₂, אז המבט החתוך לצד החזית היה מלכתחילה בגודל אמיתי. בגלל זה חתך ישר הוא הקל.">לא, כי המישור מקביל ל־Π₂</button>
+    <button type="button" data-why="איך היה מונח המישור שם ביחס לחזית? אם הוא מקביל לה, מה החזית כבר מראה?">כן, בכל חתך צריך Π₄</button>
+  </div>
+  <div class="ask">
+    <b class="q">מישור שנראה כקו אלכסוני בחזית, כמו בפירמידה למעלה.</b>
+    <button type="button" data-why="במבט העל רואים אותו, אבל מקוצר. לוח אופקי לא מקביל למישור נטוי.">מבט העל מספיק</button>
+    <button type="button" data-ok data-why="בדיוק. הוא לא מקביל לאף לוח נתון. Π₂ נשאר, ובונים x₂₄ במקביל לעקבה. זה מה שעשית במטלה 6, וזה מה שנעשה בתרגיל הבא.">צריך Π₄ עם x₂₄ במקביל לעקבה</button>
+  </div>
+  <p>את הפירמידות עצמן מהשקופיות כבר בנינו במעבדה. אם משהו כאן חלוד, זה המקום לחזור אליו: <a href="lecture7.html?item=cut-12">פירמידה מלאה (שקופית 4)</a>, <a href="lecture7.html?item=cut-13">פירמידה עם חלל (שקופית 5)</a>, או <a href="notebook.html">אותה פירמידה במצב מחברת, קו אחרי קו</a>.</p>
+  <div class="next"><a href="#d">› חתך ישר ביד</a><a class="btn" href="#f">התרגיל של שקופית 15 ‹</a></div>
+</section>
+
+<section class="chapter-page" id="f" hidden>
+  <p class="src">פרק ו · הרצאה 8, שקופית 15</p>
+  <h2>התרגיל המורכב: חתך A–A</h2>
+  <div class="slides"><figure><img src="assets/l8-slide15.png" alt="הרצאה 8, שקופית 15"><figcaption>השקופית כמו שקיבלת אותה</figcaption></figure>
+  <div>
+    <p style="margin-top:0">במבט ראשון זה מפחיד. הרבה קווים, מישור נטוי, ושני סעיפים. אז לא מתחילים לשרטט. מתחילים מלשבת מול זה דקה ולשאול ארבע שאלות.</p>
+    <p><b>ממה הגוף עשוי?</b> בסיס, גדם פירמידה, ארבע צלעות חיזוק זהות.</p>
+    <p><b>איפה העקבה היא קו?</b> בחזית. מזה כבר ידוע ש־Π₂ יישאר ושנעתיק <span class="cy">עומק</span>.</p>
+    <p><b>באילו חלקים המישור בכלל נוגע?</b> עקוב אחרי העקבה באצבע, משמאל לימין.</p>
+    <p><b>האם השחזור חד־משמעי?</b> כמעט. אין בנתון קווים נסתרים ולכן אנחנו מניחים גוף מלא, ואין מידות ולכן הפרופורציות נלקחות מהשקופית. שתי ההנחות האלה מסומנות גם בפתרון.</p>
+  </div></div>
+  <span class="kind">חיתוך בראש</span>
+  <h3>לפני שאתה בונה: איך ייראה החתך?</h3>
+  <p>ארבע צורות בגודל אמיתי. רק אחת היא חתך A–A. בחר, ואם טעית, ההסבר יגיד לך איזה פרט בשקופית פספסת.</p>
+  <div id="figF"></div>
+  <p class="ask-out" id="fOut" aria-live="polite"></p>
+  <span class="kind">שרטוט מודרך</span>
+  <h3>ועכשיו בונים אותו</h3>
+  <p>הפתרון המלא מחכה לך במצב מחברת: סרגל, משולש ומחוגה, פעולה אחת בכל לחיצה, וכל נקודה מופיעה רק אחרי הקווים שמוצאים אותה. יש בו רגע אחד שכדאי לחכות לו: קו צמד שנוחת בדיוק על הצלע שהוא היה אמור לחתוך. שם לומדים מישור עזר.</p>
+  <p><a class="btn" href="stations.html">A–A בשיטת התחנות של ד״ר פופוב ‹</a> <a class="btn" href="notebook-aa-stations.html">ישר למחברת ‹</a></p>
+  <p>השיטה השנייה לאותו תרגיל, בהחלפת לוחות x₂₄: <a href="notebook-aa.html">A–A במצב מחברת</a>.</p>
+  <span class="kind">תרגול עצמאי</span>
+  <h3>ואחר כך לבד</h3>
+  <p>הסדר שאני ממליץ: תשרטט על נייר, ורק אחרי כל שלב תבדוק מול המסך. <a href="notebook-aa.html?mode=practice">מצב התרגול</a> עושה בדיוק את זה: הוא שואל מה הפעולה הבאה, מחכה שתעשה אותה, ורק אז מראה. אם כבר שלטת בסעיף א׳ ורוצה רק את החלפת הלוחות, אפשר <a href="notebook-aa.html?mode=practice&amp;part=b">להתחיל מסעיף ב׳</a>.</p>
+  <div class="next"><a href="#e">› גודל אמיתי</a><a class="btn" href="#g">תרגיל הבית ‹</a></div>
+</section>
+
+<section class="chapter-page" id="g" hidden>
+  <p class="src">פרק ז · הרצאה 8, שקופית 16</p>
+  <h2>תרגיל הבית D–D, והחוק שמאחורי שני התרגילים</h2>
+  <span class="kind">הסבר מושגי</span>
+  <p>תשים את שקופית 15 ליד שקופית 16. אותו גוף. אותן צלעות, אותו גדם. השתנה דבר אחד: סימוני האות עברו מהחזית למבט העל. ומהדבר האחד הזה משתנה כל הפתרון.</p>
+  <div class="fig">
+    <div class="row"><button type="button" data-g="front">העקבה בחזית</button><button type="button" data-g="top">העקבה במבט העל</button></div>
+    <ul id="gOut"></ul>
+  </div>
+  <p>אם תזכור משפט אחד מההרצאה הזאת, שיהיה זה: <b>הלוח שבו העקבה היא קו נשאר, ומה שנשמר בהחלפה הוא המרחק ממנו.</b> את כל השאר, איזה ציר, מאיפה המחוגה, איזה צבע, אפשר לגזור ממנו.</p>
+  <div class="ask">
+    <b class="q">תרגיל שלא ראית: העקבה של המישור היא קו אלכסוני במבט הצד Π₃, ובזוג הלוחות שלך נמצאים Π₂ ו־Π₃. מה מעתיקים במחוגה?</b>
+    <button type="button" data-why="גובה נשמר כשהלוח הקבוע הוא האופקי. איזה לוח נשאר כאן?">גובה</button>
+    <button type="button" data-ok data-why="כן. העקבה קו ב־Π₃, אז Π₃ נשאר ו־Π₂ מתחלף. מה שנשמר הוא המרחק מ־Π₃, כלומר הרוחב, ומודדים אותו בחזית. אם ענית את זה, אתה כבר לא פותר לפי דוגמה.">רוחב</button>
+    <button type="button" data-why="עומק הוא המרחק מ־Π₂. אבל כאן Π₂ הוא דווקא הלוח שמתחלף.">עומק</button>
+  </div>
+  <h3>האם זה אותו D–D שכבר במעבדה?</h3>
+  <div class="slides">
+    <figure><img src="assets/l8-slide16.png" alt="הרצאה 8, שקופית 16"><figcaption>הרצאה 8, שקופית 16</figcaption></figure>
+    <figure><img src="assets/dd-page36.png" alt="חוברת התרגילים, עמוד 36"><figcaption>חוברת התרגילים, עמוד 36, שעליו בנוי הפתרון הקיים</figcaption></figure>
+  </div>
+  <p>בדקתי. הגוף זהה, הדרישה זהה, וכיוון החצים זהה. יש הבדל אחד קטן: בשקופית סימון ה־D התחתון מצויר שמאלה יותר, בערך 5% מרוחב הבסיס. זה נשמע זניח, אבל העקבה עוברת שם ליד צלע החיזוק הקדמית: לפי החוברת יוצא חתך של <b>14 קודקודים</b>, ולפי הסימונים בשקופית <b>15</b>, כי המישור פוגש גם את רגל הגדם משמאל לצלע הקדמית.</p>
+  <p>השיטה, סדר העבודה וכמעט כל הנקודות זהים, ולכן הפתרון הקיים נשאר כמו שהוא. לפני שאתה מגיש, תסתכל איפה העקבה נופלת <em>בדף שלך</em>: אם היא חוצה את קו רגל הגדם מחוץ למלבן של הצלע הקדמית, יש לך נקודה אחת נוספת, ומוצאים אותה בקו צמד רגיל אל הקו העליון של הבסיס. ואם יש ספק, זו שאלה טובה למרצה.</p>
+  <p><a class="btn" href="notebook-dd.html">לפתוח את D–D במצב מחברת ‹</a></p>
+  <div class="next"><a href="#f">› תרגיל A–A</a><a class="btn" href="#h">איך ניגשים לתרגיל חדש ‹</a></div>
+</section>
+
+<section class="chapter-page" id="h" hidden>
+  <p class="src">השלמה לשיעור. השיטה הקובעת היא של המרצה; מה שכאן מוסיף דרכים להגיע אליה.</p>
+  <h2>עוד דרכים לתקוף חתך, ואיך יודעים איזו</h2>
+  <p>מה שעושה המרצה הוא תמיד אותו שלד: עקבה, נקודות על צלעות, קווי צמד, חיבור, ואם צריך החלפת לוחות. השאלה היא מה עושים כשנתקעים באמצע השלד. אלה הכלים שאני הייתי רוצה שיהיו לך ביד. כל אחד מהם כבר פגשת היום.</p>
+  <table>
+    <tr><th>אם אתה רואה ש…</th><th>תשתמש ב…</th><th>ואיפה פגשת את זה</th></tr>
+    <tr><td>יש הרבה קווים ואתה לא מבין מה הגוף</td><td><b>פירוק למרכיבים.</b> תן שם לכל חלק לפני שאתה מחפש נקודות</td><td>A–A, פעולות 1–3</td></tr>
+    <tr><td>אתה לא בטוח שמצאת את כל הנקודות</td><td><b>סריקת צלעות.</b> עוברים קו־קו לאורך העקבה, ומסמנים גם את מי <em>לא</em> נחתך</td><td>A–A, פרק 2; D–D, פרק 2</td></tr>
+    <tr><td>מפגש אחד במבט, אבל כמה צלעות מאחוריו</td><td><b>סימון קודקודים במספרים</b>, עם ״=״ בין נקודות שמתלכדות</td><td>A–A: המפגש 2=3=22=23</td></tr>
+    <tr><td>יש לך נקודות ואתה לא יודע איך לחבר</td><td><b>ניתוח פאות.</b> מחברים שתי נקודות רק אם שתיהן על אותה פאה</td><td>A–A, פרק 5</td></tr>
+    <tr><td>קו הצמד מתלכד עם הצלע</td><td><b>מישור עזר אופקי</b> (או מבט צד): מוסיפים קו שני ממקום שבו הפאה נראית בפרופיל</td><td>A–A, פרק 4</td></tr>
+    <tr><td>אתה לא יודע אם קו גלוי או נסתר</td><td><b>קרן הסתכלות.</b> לך מהעין אל הקטע. פגשת חומר לפניו? הוא נסתר</td><td>מטלה 6; D–D, נראות בחזית</td></tr>
+    <tr><td>גמרת ואתה רוצה לדעת אם זה נכון</td><td><b>חיזוי טופולוגיה.</b> מצולע סגור; מספר הצלעות כמספר מעברי הפאות; גוף סימטרי נותן חתך סימטרי; קדח שנחתך משאיר חלל</td><td>פרק ו, בחירת הצורה</td></tr>
+  </table>
+  <span class="kind">העברה לתרגיל חדש</span>
+  <h3>בדיקה אחרונה</h3>
+  <div class="ask">
+    <b class="q">מבחן. מבטים של פריזמה משושה עומדת, ועקבה אלכסונית בחזית שחוצה את כל שש הצלעות האנכיות. עוד לפני שציירת קו: כמה קודקודים יהיו לחתך, ומה תעשה ראשון?</b>
+    <button type="button" data-why="כמה צלעות המישור חותך? כל צלע שנחתכת נותנת קודקוד אחד. ושים לב גם מה הצעד הראשון: בלי עקבה מלאה אין מה לסרוק.">ארבעה קודקודים, ומתחיל מהחלפת לוחות</button>
+    <button type="button" data-ok data-why="כן. שש צלעות נחתכות, שישה קודקודים, משושה. מסיימים את קו החיתוך לפני שנוגעים ב־Π₄, כי ההחלפה מעתיקה נקודות שכבר מצאת.">שישה, ומתחיל מהשלמת העקבה וסריקת הצלעות</button>
+    <button type="button" data-why="המספר נכון, הסדר לא. אם תתחיל ב־Π₄, איזה נקודות תעתיק לשם?">שישה, ומתחיל מציור x₂₄</button>
+  </div>
+  <div class="note">
+    <p><b>מאיפה השלמנו.</b> סריקת צלעות, גודל אמיתי בלוח עזר ומישורי עזר הן שיטות תקניות בקורסי שרטוט הנדסי. לקריאה נוספת: <a href="https://www.iitg.ac.in/rkbc/ME111/Lecture11%20Sections%20of%20solids.pdf" target="_blank" rel="noopener">IIT Guwahati, ME111, Sections of Solids</a>, <a href="https://archive.nptel.ac.in/content/storage2/courses/112103019/module3/lec31/4.html" target="_blank" rel="noopener">NPTEL, Sectional Views</a>, <a href="https://www.mcgill.ca/engineeringdesign/node/638" target="_blank" rel="noopener">McGill, Sectioning Technique</a>, וברשימת הקורס: Simmons &amp; Maguire, <i>Manual of Engineering Drawing</i>.</p>
+    <p>מוסכמות כאלה משתנות בין ספרים ותקנים. כשיש הבדל, בבחינה של הקורס מציירים כמו המרצה.</p>
+  </div>
+  <div class="next"><a href="#g">› תרגיל הבית</a><a class="btn" href="#a">לשיעור מההתחלה</a></div>
+</section>
+
+</main>
+<script type="module" src="core/lecture8-app.mjs"></script>
+<script type="module" src="core/labels.mjs"></script>
+</body>
+</html>

@@ -27,8 +27,8 @@ summary { cursor: pointer; color: #8ec5ff; }
 .nb-sheet { background: #131a23; border: 1px solid #263140; border-radius: 10px; overflow: hidden; min-height: 300px; }
 #nbSvg { width: 100%; height: 100%; display: block; }
 /* Strokes stay readable as the sheet is fitted or zoomed. */
-#nbSvg { --ink: #eef3fa; --aux: #9cb4cb; --x: #f4ad62; --y: #6cc1ff; --trace: #ff91bf; --plate: #ffe080; --bg: #131a23; --active: #ffe080; }
-#nbSvg.bw { --ink: #171d25; --aux: #5e6973; --x: #555; --y: #496479; --trace: #171d25; --plate: #171d25; --bg: #fff; --active: #222; background: #fff; }
+#nbSvg { --ink: #eef3fa; --aux: #9cb4cb; --x: #f4ad62; --z: #5fd68c; --y: #6cc1ff; --trace: #ff91bf; --plate: #ffe080; --bg: #131a23; --active: #ffe080; }
+#nbSvg.bw { --ink: #171d25; --aux: #5e6973; --x: #555; --z: #4c6b57; --y: #496479; --trace: #171d25; --plate: #171d25; --bg: #fff; --active: #222; background: #fff; }
 #nbSvg .ln { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
 #nbSvg .dash { stroke-dasharray: 7 4; }
 #nbSvg .axis { stroke: var(--aux); stroke-width: 1.35; stroke-dasharray: 10 3 2 3; }
@@ -38,6 +38,7 @@ summary { cursor: pointer; color: #8ec5ff; }
 #nbSvg .ln.aux, #nbSvg .ln.dim, #nbSvg .arc { stroke: var(--aux); stroke-width: .95; }
 #nbSvg .ln.rx { stroke: var(--x); } #nbSvg .ln.ry { stroke: var(--y); }
 #nbSvg .ln.dim { stroke: var(--y); stroke-width: 1.5; }
+#nbSvg .ln.rz { stroke: var(--z); }
 #nbSvg .ln.sect, #nbSvg .ln.sect-dash { stroke: var(--trace); stroke-width: 2.3; }
 #nbSvg .ln.sect-dash { stroke-dasharray: 7 4; }
 #nbSvg .ln.plate { stroke: var(--plate); stroke-width: 2.35; }
@@ -112,3 +113,5 @@ summary { cursor: pointer; color: #8ec5ff; }
 .cmp text { fill: #e8edf3; font: 600 11px system-ui, sans-serif; }
 .cmp .pl { fill: none; stroke: #5b6b80; } .cmp .ax { stroke: #9cb4cb; stroke-dasharray: 6 2 1 2; } .cmp .tr { stroke: #ff91bf; stroke-width: 2.2; }
 .cmp .new { stroke: #ffe080; stroke-width: 1.6; stroke-dasharray: 6 2 1 2; } .cmp .keep { fill: rgba(108,193,255,.16); } .cmp .swap { fill: rgba(255,224,128,.14); }
+/* a station (a place on the trace) is a hollow pink ring; a physical vertex is a filled dot */
+#nbSvg .pt.pt-station circle { fill: var(--bg); stroke: var(--trace); stroke-width: 2; r: 6.5px; vector-effect: non-scaling-stroke; }
