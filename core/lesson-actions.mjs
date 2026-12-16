@@ -1,8 +1,8 @@
-import { dist, kEye, projector, signedAxis } from './geometry.mjs';
-import { HEAD_GROUPS } from '../topics/isometry-k/stepped-head-groups.mjs';
-import { edgeRuns, projectionStrokes } from '../topics/isometry-k/bracket-walkthrough.mjs';
-import { LAWS } from '../topics/geometry-laws.mjs';
-import { isoStage, question, SOURCES, stage, T } from '../topics/lesson-data.mjs';
+import { dist, kEye, projector, signedAxis } from './geometry.mjs?v=0cfa527637';
+import { HEAD_GROUPS } from '../topics/isometry-k/stepped-head-groups.mjs?v=0cfa527637';
+import { edgeRuns, projectionStrokes } from '../topics/isometry-k/bracket-walkthrough.mjs?v=0cfa527637';
+import { LAWS } from '../topics/geometry-laws.mjs?v=0cfa527637';
+import { isoStage, question, SOURCES, stage, T } from '../topics/lesson-data.mjs?v=0cfa527637';
 
 const key = p => p.map(x => Math.round(x * 1e6)).join(',');
 const components = (a, b) => [0, 1, 2].filter(i => Math.abs(b[i] - a[i]) > 1e-6);

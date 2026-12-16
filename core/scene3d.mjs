@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
-import * as G from './geometry.mjs';
+import * as G from './geometry.mjs?v=0cfa527637';
 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const rad = d => d * Math.PI / 180;

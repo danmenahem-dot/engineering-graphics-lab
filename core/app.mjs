@@ -1,13 +1,13 @@
 // מצבי הלימוד והדגשה משותפת בין המודל, ההיטלים ואיזומטריה.
-import * as G from './geometry.mjs';
-import { sheetSVG, ltr, AXIS_COLOR } from './drawing.mjs';
-import { createScene } from './scene3d.mjs';
-import { construction, stepDuration, ease, clamp, TR } from './timeline.mjs';
-import { fields, refHTML } from './teaching.mjs';
-import { getProjectionLines, projectionSVG } from './projection-sheet.mjs';
-import { actionPlan, lawForStep } from './lesson-actions.mjs';
-import { installRuleLab, lawCard, saveStageAnswer, stageRepair } from './rule-lab.mjs';
-import { ruleQuiz, stagePrediction } from '../topics/rule-questions.mjs';
+import * as G from './geometry.mjs?v=0cfa527637';
+import { sheetSVG, ltr, AXIS_COLOR } from './drawing.mjs?v=0cfa527637';
+import { createScene } from './scene3d.mjs?v=0cfa527637';
+import { construction, stepDuration, ease, clamp, TR } from './timeline.mjs?v=0cfa527637';
+import { fields, refHTML } from './teaching.mjs?v=0cfa527637';
+import { getProjectionLines, projectionSVG } from './projection-sheet.mjs?v=0cfa527637';
+import { actionPlan, lawForStep } from './lesson-actions.mjs?v=0cfa527637';
+import { installRuleLab, lawCard, saveStageAnswer, stageRepair } from './rule-lab.mjs?v=0cfa527637';
+import { ruleQuiz, stagePrediction } from '../topics/rule-questions.mjs?v=0cfa527637';
 
 export function startLab(topic, part) {
   const { solid, PART_NAMES } = topic, P = G.projector(solid);

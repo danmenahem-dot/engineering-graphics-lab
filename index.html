@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מעבדת גרפיקה הנדסית · איזומטריה לפי K</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="core/theme.css">
-<link rel="stylesheet" href="core/rule-lab.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","bracket-model":"./vendor/bracket/geometry.mjs"}}</script>
+<link rel="stylesheet" href="core/theme.css?v=0cfa527637">
+<link rel="stylesheet" href="core/rule-lab.css?v=0cfa527637">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","bracket-model":"./vendor/bracket/geometry.mjs?v=0cfa527637"}}</script>
 <style>
 body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,410px);grid-template-areas:"top top" "stage panel" "bar panel";gap:10px;padding:10px;height:100dvh;overflow:hidden}
 header{grid-area:top;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -138,8 +138,8 @@ body[data-mode=free] #bar::after{content:"גרור את המודל לסיבוב 
   </details>
 </aside>
 <script type="module">
-import { exercises } from './topics/catalog.mjs';
-import { startLab } from './core/app.mjs';
+import { exercises } from './topics/catalog.mjs?v=0cfa527637';
+import { startLab } from './core/app.mjs?v=0cfa527637';
 const params = new URLSearchParams(location.search);
 const exercise = exercises.find(e => e.id === params.get('exercise')) ?? exercises[0];
 const part = params.get('part') === 'iso' || (!params.has('part') && !params.has('exercise') && params.has('step')) ? 'iso' : 'projections';
@@ -164,6 +164,6 @@ for (const [id, section] of [['toProjections', 'projections'], ['toIso', 'iso']]
 }
 startLab(await exercise.load(), part);
 </script>
-<script type="module" src="core/labels.mjs"></script>
+<script type="module" src="core/labels.mjs?v=0cfa527637"></script>
 </body>
 </html>

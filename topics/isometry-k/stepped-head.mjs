@@ -1,5 +1,5 @@
-import { dist, kEye, runs, signedAxis } from '../../core/geometry.mjs';
-import { isoStage, question, T, SOURCES } from '../lesson-data.mjs';
+import { dist, kEye, runs, signedAxis } from '../../core/geometry.mjs?v=0cfa527637';
+import { isoStage, question, T, SOURCES } from '../lesson-data.mjs?v=0cfa527637';
 
 const chapters = {
   seat: 'תחתית הראש · המגע במדרגה',

@@ -1,6 +1,6 @@
-import { VIEW_EYE, dist, kEye, projector } from '../core/geometry.mjs';
-import { cellFaces, solidFromFaces } from '../core/solid-faces.mjs';
-import { projectionStrokes } from './isometry-k/bracket-walkthrough.mjs';
+import { VIEW_EYE, dist, kEye, projector } from '../core/geometry.mjs?v=0cfa527637';
+import { cellFaces, solidFromFaces } from '../core/solid-faces.mjs?v=0cfa527637';
+import { projectionStrokes } from './isometry-k/bracket-walkthrough.mjs?v=0cfa527637';
 
 const level = value => () => value;
 const rising = x => 49 + (x - 26) * 23 / 21;

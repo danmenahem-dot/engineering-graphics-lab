@@ -1,5 +1,5 @@
 // Lecture 8 (sections): the interactive figures of lecture8.html. Plain SVG, no dependencies.
-import { buildNotebook } from '../topics/aa-notebook.mjs';
+import { buildNotebook } from '../topics/aa-notebook.mjs?v=0cfa527637';
 
 const DOM = typeof document !== 'undefined'; // capRects is also imported by the node tests
 const $ = id => document.getElementById(id);

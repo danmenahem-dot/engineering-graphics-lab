@@ -1,12 +1,18 @@
 // Notebook mode: one sheet, built one construction action per click. Shared by homework 6 and lecture 7 (both link here).
 // Each exercise page names its construction module in <body data-ex>; homework 6 question 1 is the default.
-import * as hw6 from '../topics/hw6-notebook.mjs';
-import * as aa from '../topics/aa-notebook.mjs';
-import * as dd from '../topics/dd-notebook.mjs';
-import * as aast from '../topics/aa-stations.mjs';
-import * as ddst from '../topics/dd-stations.mjs';
+import * as hw6 from '../topics/hw6-notebook.mjs?v=0cfa527637';
+import * as aa from '../topics/aa-notebook.mjs?v=0cfa527637';
+import * as dd from '../topics/dd-notebook.mjs?v=0cfa527637';
+import * as aast from '../topics/aa-stations.mjs?v=0cfa527637';
+import * as ddst from '../topics/dd-stations.mjs?v=0cfa527637';
 // static imports keep the first render synchronous with module load
-const { buildNotebook } = { hw6, dd, aa, aast, ddst }[document.body.dataset.ex] ?? hw6;
+const exercise = { hw6, dd, aa, aast, ddst }[document.body.dataset.ex ?? 'hw6'];
+// Never fall back to another exercise: a stale cached copy of this file would draw the wrong solid under the right text.
+if (!exercise) {
+  document.getElementById('nbSheetWrap').textContent = 'התרגיל לא נטען כמו שצריך. רענן את הדף עם Ctrl+F5.';
+  throw new Error(`unknown exercise "${document.body.dataset.ex}"`);
+}
+const { buildNotebook } = exercise;
 const nb = buildNotebook();
 const q = new URLSearchParams(location.search);
 if (q.get('embed') === '1') document.body.classList.add('nb-embedded');

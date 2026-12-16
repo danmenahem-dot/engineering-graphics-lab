@@ -1,6 +1,6 @@
 // Figures for stations.html. All coordinates come from the notebook solution, nothing is drawn by eye.
-import { buildNotebook, NUM, ORDER, front, along, section } from '../topics/aa-stations.mjs';
-import { buildNotebook as buildDD } from '../topics/dd-stations.mjs';
+import { buildNotebook, NUM, ORDER, front, along, section } from '../topics/aa-stations.mjs?v=0cfa527637';
+import { buildNotebook as buildDD } from '../topics/dd-stations.mjs?v=0cfa527637';
 
 const nb = buildNotebook(), ddBook = buildDD();
 const $ = id => document.getElementById(id);

@@ -1,13 +1,13 @@
-import { notebookPanel, NB_LABELS } from '../topics/lecture7-notebook.mjs';
-import { edgeInfo, firstBlocker, lerp, VIEW_EYE } from './geometry.mjs';
-import { createScene } from './scene3d.mjs';
-import { lawCard, saveStageAnswer, stageRepair, installRuleLab } from './rule-lab.mjs';
-import { LAWS } from '../topics/geometry-laws.mjs';
-import { ruleQuiz } from '../topics/rule-questions.mjs';
-import { CHAPTER_NOTES, ITEMS, lectureEntry, METHOD, METHOD_CUT, NAMES } from '../topics/lecture7-data.mjs';
-import { plateFigure } from './plate-figure.mjs';
-import { plane, sectionRings } from '../topics/lecture7-sections.mjs';
-import { actualFold, displayedLines, lectureDrawing } from './lecture7-drawing.mjs';
+import { notebookPanel, NB_LABELS } from '../topics/lecture7-notebook.mjs?v=0cfa527637';
+import { edgeInfo, firstBlocker, lerp, VIEW_EYE } from './geometry.mjs?v=0cfa527637';
+import { createScene } from './scene3d.mjs?v=0cfa527637';
+import { lawCard, saveStageAnswer, stageRepair, installRuleLab } from './rule-lab.mjs?v=0cfa527637';
+import { LAWS } from '../topics/geometry-laws.mjs?v=0cfa527637';
+import { ruleQuiz } from '../topics/rule-questions.mjs?v=0cfa527637';
+import { CHAPTER_NOTES, ITEMS, lectureEntry, METHOD, METHOD_CUT, NAMES } from '../topics/lecture7-data.mjs?v=0cfa527637';
+import { plateFigure } from './plate-figure.mjs?v=0cfa527637';
+import { plane, sectionRings } from '../topics/lecture7-sections.mjs?v=0cfa527637';
+import { actualFold, displayedLines, lectureDrawing } from './lecture7-drawing.mjs?v=0cfa527637';
 
 const $ = selector => document.querySelector(selector);
 const modes = ['guided', 'practice', 'reason', 'free'];

@@ -1,5 +1,5 @@
-import { projector } from './geometry.mjs';
-import { toTrueSize } from '../topics/lecture7-sections.mjs';
+import { projector } from './geometry.mjs?v=0cfa527637';
+import { toTrueSize } from '../topics/lecture7-sections.mjs?v=0cfa527637';
 
 // Plate change (החלפת לוחות) for a section plane that is perpendicular to Π₂: a new plate Π₄ parallel to A–A.
 // Every length in the 2D stages is drawn at one scale K, so transfers on screen are real transfers.

@@ -1,6 +1,6 @@
 // דף השרטוט ב־SVG: Π₂ ו־Π₁ (נתון, עם K₂ ו־K₁) והאיזומטריה הנבנית. פונקציה טהורה של המצב.
-import * as G from './geometry.mjs';
-import { construction, ease, clamp, PHASES } from './timeline.mjs';
+import * as G from './geometry.mjs?v=0cfa527637';
+import { construction, ease, clamp, PHASES } from './timeline.mjs?v=0cfa527637';
 
 export const VB = { w: 1000, h: 780 };
 export const AXIS_COLOR = { x: 'var(--cx)', y: 'var(--cy)', z: 'var(--cz)' };

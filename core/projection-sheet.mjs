@@ -1,6 +1,6 @@
-import { VIEW_EYE, dist, kEye, lerp, projector, viewLines } from './geometry.mjs';
-import { clamp, ease } from './timeline.mjs';
-import { ltr } from './drawing.mjs';
+import { VIEW_EYE, dist, kEye, lerp, projector, viewLines } from './geometry.mjs?v=0cfa527637';
+import { clamp, ease } from './timeline.mjs?v=0cfa527637';
+import { ltr } from './drawing.mjs?v=0cfa527637';
 
 const WIDTH = 910, HEIGHT = 710, ORIGIN = [430, 354], GAP = 30;
 const titles = { front: 'Π₂ · חזית', top: 'Π₁ · על', side: 'Π₃ · צד שמאל' };

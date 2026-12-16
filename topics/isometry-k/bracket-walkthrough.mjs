@@ -1,5 +1,5 @@
-import { dist, dot, isHidden, kEye, lerp, projector, signedAxis, sub, VIEW_EYE } from '../../core/geometry.mjs';
-import { axesStep, cleanIso, ISO_CAM, isoStage, question, SOURCES, stage, T, VIEW_CAM } from '../lesson-data.mjs';
+import { dist, dot, isHidden, kEye, lerp, projector, signedAxis, sub, VIEW_EYE } from '../../core/geometry.mjs?v=0cfa527637';
+import { axesStep, cleanIso, ISO_CAM, isoStage, question, SOURCES, stage, T, VIEW_CAM } from '../lesson-data.mjs?v=0cfa527637';
 
 const EPS = 1e-6;
 const key = p => p.map(x => Math.round(x / EPS)).join(',');

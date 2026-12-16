@@ -1,9 +1,9 @@
 // Booklet page 36: a technical body (square base, truncated pyramid, four wedge ribs) cut by the plane D–D.
 // D–D is drawn in the top view, so the plane is perpendicular to Π₁: Π₁ stays and Π₂ is replaced by Π₄ (x₁₄ ∥ D–D).
 // Same notebook mechanism as homework 6 question 1: every point appears only after the two lines that find it.
-import { runs, VIEW_EYE, dist, lerp } from '../core/geometry.mjs';
-import { solidFromFaces } from '../core/solid-faces.mjs';
-import { plane, sectionRings } from './lecture7-sections.mjs';
+import { runs, VIEW_EYE, dist, lerp } from '../core/geometry.mjs?v=0cfa527637';
+import { solidFromFaces } from '../core/solid-faces.mjs?v=0cfa527637';
+import { plane, sectionRings } from './lecture7-sections.mjs?v=0cfa527637';
 
 // No dimensions are given in the booklet. These proportions were measured on the scan (1 unit ≈ 1/96 of the base width).
 export const BODY = { B: 48, HB: 12, R0: 32.5, R1: 18.5, HT: 62, RW: 7, ROUT: 42.5, RH: 47 };

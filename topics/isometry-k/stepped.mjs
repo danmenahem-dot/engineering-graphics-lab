@@ -1,7 +1,7 @@
-import { cellFaces, solidFromFaces } from '../../core/solid-faces.mjs';
-import { SOURCES, VIEW_CAM, POINT, stage, isoStage, axesStep, cleanIso, question, T } from '../lesson-data.mjs';
-import { headConstruction } from './stepped-head.mjs';
-import { mergeHead } from './stepped-head-groups.mjs';
+import { cellFaces, solidFromFaces } from '../../core/solid-faces.mjs?v=0cfa527637';
+import { SOURCES, VIEW_CAM, POINT, stage, isoStage, axesStep, cleanIso, question, T } from '../lesson-data.mjs?v=0cfa527637';
+import { headConstruction } from './stepped-head.mjs?v=0cfa527637';
+import { mergeHead } from './stepped-head-groups.mjs?v=0cfa527637';
 
 const unit = 0.4;
 const p = (x, d, z) => [x * unit, d * unit, z * unit];

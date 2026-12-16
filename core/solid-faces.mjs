@@ -1,4 +1,4 @@
-import { dist, dot, makeSolid, norm, sub } from './geometry.mjs';
+import { dist, dot, makeSolid, norm, sub } from './geometry.mjs?v=0cfa527637';
 
 const EPS = 1e-7;
 const key = p => p.map(x => Math.round(x / EPS)).join(',');

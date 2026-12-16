@@ -1,7 +1,7 @@
 // Booklet p.36 / lecture 8 slide 16 (D–D) solved by generalizing Dr. Popov's station method: the trace is in Π₁, so
 // stations are read and measured there (u), and what goes across to the section is height from Π₂ (v).
 // Geometry and the whole part-A construction come from dd-notebook.mjs; only the grouping and part B are new.
-import * as dd from './dd-notebook.mjs';
+import * as dd from './dd-notebook.mjs?v=0cfa527637';
 
 const base = dd.buildNotebook();
 const { P, K, T1, F2, stations } = base;

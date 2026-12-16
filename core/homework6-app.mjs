@@ -1,7 +1,7 @@
-import { ITEMS, lectureEntry } from '../topics/lecture7-data.mjs';
-import { SCALE, ON_PAGE } from '../topics/lecture7-blocks.mjs';
-import { lectureDrawing } from './lecture7-drawing.mjs';
-import { projector } from './geometry.mjs';
+import { ITEMS, lectureEntry } from '../topics/lecture7-data.mjs?v=0cfa527637';
+import { SCALE, ON_PAGE } from '../topics/lecture7-blocks.mjs?v=0cfa527637';
+import { lectureDrawing } from './lecture7-drawing.mjs?v=0cfa527637';
+import { projector } from './geometry.mjs?v=0cfa527637';
 
 const $ = s => document.querySelector(s);
 const g = v => +(v / SCALE).toFixed(2);

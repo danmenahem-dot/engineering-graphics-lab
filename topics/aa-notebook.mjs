@@ -1,9 +1,9 @@
 // Lecture 8, slide 15: the same technical body as booklet p.36, cut by the plane A–A drawn in the front view.
 // A–A is a line in the front, so the plane is perpendicular to Π₂: Π₂ stays and Π₁ is replaced by Π₄ (x₂₄ ∥ A–A).
-import { dist } from '../core/geometry.mjs';
-import { solidFromFaces } from '../core/solid-faces.mjs';
-import { plane, sectionRings } from './lecture7-sections.mjs';
-import { BODY, faces } from './dd-notebook.mjs';
+import { dist } from '../core/geometry.mjs?v=0cfa527637';
+import { solidFromFaces } from '../core/solid-faces.mjs?v=0cfa527637';
+import { plane, sectionRings } from './lecture7-sections.mjs?v=0cfa527637';
+import { BODY, faces } from './dd-notebook.mjs?v=0cfa527637';
 
 const { B, HB, R0, R1, HT, RW, ROUT, RH } = BODY;
 const SLOPE = (R0 - R1) / (HT - HB);

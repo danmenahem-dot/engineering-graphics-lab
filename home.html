@@ -39,8 +39,8 @@
   <p id="none" hidden>לא נמצא תרגיל כזה. אפשר לנסות מילה אחרת.</p>
 </div>
 <script type="module">
-import { exercises } from './topics/catalog.mjs';
-import { ITEMS } from './topics/lecture7-data.mjs';
+import { exercises } from './topics/catalog.mjs?v=0cfa527637';
+import { ITEMS } from './topics/lecture7-data.mjs?v=0cfa527637';
 const l7 = i => [i.title, '', [['פתח', `lecture7.html?item=${i.id}`]]];
 const ch = (hash, title, sub) => [title, sub, [['פתח', 'lecture8.html#' + hash]]];
 const groups = [

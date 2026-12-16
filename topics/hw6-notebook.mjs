@@ -1,8 +1,8 @@
 // Notebook construction of homework 6, question 1 (pyramid with a pocket, section A–A).
 // One drawing sheet is built action by action with ruler, set square, 45° line and compass; every point appears only after the lines that find it.
 // Geometry comes from the same pyramid model as the rest of the lab; nothing here reads a precomputed point from the 3D view.
-import { runs, VIEW_EYE } from '../core/geometry.mjs';
-import { pyramid, sectionRings, sectionArea } from './lecture7-sections.mjs';
+import { runs, VIEW_EYE } from '../core/geometry.mjs?v=0cfa527637';
+import { pyramid, sectionRings, sectionArea } from './lecture7-sections.mjs?v=0cfa527637';
 
 export const SHEET = { S: 80, OX: 520, X12: 560, OZX: 700, W: 1000, H: 780, DAX: 139 };
 const { S, OX, X12, OZX, DAX } = SHEET;

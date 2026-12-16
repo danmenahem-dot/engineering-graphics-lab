@@ -1,8 +1,8 @@
-import { LAWS, LAW_GROUPS } from '../topics/geometry-laws.mjs';
-import { challengeQuiz, CHALLENGES, ruleQuiz } from '../topics/rule-questions.mjs';
-import { transferDiagram } from '../topics/transfer-exercises.mjs';
-import { diagram, experimentControl } from './rule-model.mjs';
-import { experimentViews } from './rule-svg.mjs';
+import { LAWS, LAW_GROUPS } from '../topics/geometry-laws.mjs?v=0cfa527637';
+import { challengeQuiz, CHALLENGES, ruleQuiz } from '../topics/rule-questions.mjs?v=0cfa527637';
+import { transferDiagram } from '../topics/transfer-exercises.mjs?v=0cfa527637';
+import { diagram, experimentControl } from './rule-model.mjs?v=0cfa527637';
+import { experimentViews } from './rule-svg.mjs?v=0cfa527637';
 
 const rows = law => [['החוק', law.definition], ['הרעיון במרחב', law.intuition], ['מתי מותר להשתמש', law.conditions],
   ['דוגמה', law.example], ['מה משתנה כשמשנים תנאי', law.counter], ['טעות נפוצה', law.mistake], ['איך מזהים בתרגיל חדש', law.recognize]];

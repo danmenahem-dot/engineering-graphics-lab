@@ -1,4 +1,4 @@
-import { solidFromFaces } from '../core/solid-faces.mjs';
+import { solidFromFaces } from '../core/solid-faces.mjs?v=0cfa527637';
 
 // Coordinates counted from the drawing grid. y increases from the near edge
 // of Π₁ toward the fold. The x coordinate on the page in Π₃ is D − y.

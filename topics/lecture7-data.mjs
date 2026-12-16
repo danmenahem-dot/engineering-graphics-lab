@@ -1,8 +1,8 @@
-import { dist, isHidden, kEye, lerp, projector, runs, signedAxis, VIEW_EYE } from '../core/geometry.mjs';
-import { plateSteps } from '../core/plate-figure.mjs';
-import { edgeRuns, projectionStrokes } from './isometry-k/bracket-walkthrough.mjs';
-import { BLOCKS, blockSolid, candidatesFor, dataLines, ON_PAGE, SCALE } from './lecture7-blocks.mjs';
-import { pyramid, sectionExample, sectionRings, signed, toTrueSize } from './lecture7-sections.mjs';
+import { dist, isHidden, kEye, lerp, projector, runs, signedAxis, VIEW_EYE } from '../core/geometry.mjs?v=0cfa527637';
+import { plateSteps } from '../core/plate-figure.mjs?v=0cfa527637';
+import { edgeRuns, projectionStrokes } from './isometry-k/bracket-walkthrough.mjs?v=0cfa527637';
+import { BLOCKS, blockSolid, candidatesFor, dataLines, ON_PAGE, SCALE } from './lecture7-blocks.mjs?v=0cfa527637';
+import { pyramid, sectionExample, sectionRings, signed, toTrueSize } from './lecture7-sections.mjs?v=0cfa527637';
 
 export const NAMES = { front: 'Π₂', top: 'Π₁', side: 'Π₃' };
 export const SUB = { front: '₂', top: '₁', side: '₃' };

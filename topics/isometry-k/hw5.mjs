@@ -1,6 +1,6 @@
 // נתוני התרגיל: תרגיל בית 5 = הרצאה 6, שקופית 13. "איזומטריה לפי K".
 // אין בתרגיל מידות: הפרופורציות נמדדו מהשקופית (ראו SLIDE_REF) ועוגלו; ציר הסימטריה שבשרטוט הצדיק סימטריה בעומק.
-import { makeSolid } from '../../core/geometry.mjs';
+import { makeSolid } from '../../core/geometry.mjs?v=0cfa527637';
 
 export const DIM = { W: 80, D: 63, H: 77, h0: 22, zs: 40, xt: 58, r1: 23.5, r2: 39.5, n1: 15, n2: 48, xn: 12 };
 const { W, D, H, h0, zs, xt, r1, r2, n1, n2, xn } = DIM;

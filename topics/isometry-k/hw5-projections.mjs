@@ -1,5 +1,5 @@
-import { DIM, POINTS, zn } from './hw5.mjs';
-import { SOURCES, VIEW_CAM, POINT, stage, question } from '../lesson-data.mjs';
+import { DIM, POINTS, zn } from './hw5.mjs?v=0cfa527637';
+import { SOURCES, VIEW_CAM, POINT, stage, question } from '../lesson-data.mjs?v=0cfa527637';
 
 const { W, D, H, h0, zs, xt, r1, r2, n1, n2, xn } = DIM;
 const { A, C } = POINTS;

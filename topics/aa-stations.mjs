@@ -1,7 +1,7 @@
 // Lecture 8, slide 15, solved with Dr. Popov's board method: seven stations on the A–A trace are laid out on a horizontal
 // line (true distances along the trace = local axis u), and depths go straight across from Π₁ (local axis v).
 // Geometry, stations and the whole top-view construction come from aa-notebook.mjs; only the grouping and part B are new.
-import * as aa from './aa-notebook.mjs';
+import * as aa from './aa-notebook.mjs?v=0cfa527637';
 
 const base = aa.buildNotebook();
 const { P, K, T1, F2 } = base;

@@ -1,5 +1,5 @@
-import { add, dist, dot, lerp, makeSolid, mul, norm, sub } from '../core/geometry.mjs';
-import { solidFromFaces } from '../core/solid-faces.mjs';
+import { add, dist, dot, lerp, makeSolid, mul, norm, sub } from '../core/geometry.mjs?v=0cfa527637';
+import { solidFromFaces } from '../core/solid-faces.mjs?v=0cfa527637';
 
 export const cross = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
 const EPS = 1e-6;

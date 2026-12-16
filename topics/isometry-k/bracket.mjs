@@ -1,7 +1,7 @@
 import * as original from 'bracket-model';
-import { solidFromFaces } from '../../core/solid-faces.mjs';
-import { SOURCES, POINT, stage, question } from '../lesson-data.mjs';
-import { bracketWalkthrough } from './bracket-walkthrough.mjs';
+import { solidFromFaces } from '../../core/solid-faces.mjs?v=0cfa527637';
+import { SOURCES, POINT, stage, question } from '../lesson-data.mjs?v=0cfa527637';
+import { bracketWalkthrough } from './bracket-walkthrough.mjs?v=0cfa527637';
 
 const { W, D, H, base, leftTower, shoulder, chamferLeft } = original;
 const scale = 11;

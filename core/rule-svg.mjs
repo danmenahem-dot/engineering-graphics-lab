@@ -1,4 +1,4 @@
-import { VIEWS } from './rule-model.mjs';
+import { VIEWS } from './rule-model.mjs?v=0cfa527637';
 
 function camera({ az, el, scale = 1 }) {
   const theta = az * Math.PI / 180, phi = el * Math.PI / 180;

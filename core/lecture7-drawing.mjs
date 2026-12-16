@@ -1,8 +1,8 @@
-import { firstBlocker, isHidden, lerp, norm, projector, VIEW_EYE } from './geometry.mjs';
-import { dataLines, ON_PAGE, world } from '../topics/lecture7-blocks.mjs';
-import { NAMES, SUB } from '../topics/lecture7-data.mjs';
-import { toTrueSize } from '../topics/lecture7-sections.mjs';
-import { shapeSvg } from './rule-svg.mjs';
+import { firstBlocker, isHidden, lerp, norm, projector, VIEW_EYE } from './geometry.mjs?v=0cfa527637';
+import { dataLines, ON_PAGE, world } from '../topics/lecture7-blocks.mjs?v=0cfa527637';
+import { NAMES, SUB } from '../topics/lecture7-data.mjs?v=0cfa527637';
+import { toTrueSize } from '../topics/lecture7-sections.mjs?v=0cfa527637';
+import { shapeSvg } from './rule-svg.mjs?v=0cfa527637';
 
 const names = { front: 'חזית', top: 'על', side: 'צד שמאל' };
 const nz = 1e-6;
