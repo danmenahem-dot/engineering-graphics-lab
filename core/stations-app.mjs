@@ -1,7 +1,8 @@
 // Figures for stations.html. All coordinates come from the notebook solution, nothing is drawn by eye.
 import { buildNotebook, NUM, ORDER, front, along, section } from '../topics/aa-stations.mjs';
+import { buildNotebook as buildDD } from '../topics/dd-stations.mjs';
 
-const nb = buildNotebook();
+const nb = buildNotebook(), ddBook = buildDD();
 const $ = id => document.getElementById(id);
 const f = v => Math.round(v * 10) / 10;
 const line = (a, b, cls) => `<line class="${cls}" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`;
@@ -132,5 +133,45 @@ const rest = s => [target[0] + along(s) * SC, target[1]];
   };
   input.oninput = render;
   $('cmpPlay').onclick = play(input, render);
+  render();
+}
+
+// ---- 7. A–A and D–D side by side, same stages from the two notebook solutions
+{
+  const stages = [
+    ['מוצאים את העקבה', 'השאלה: באיזה מבט המישור הוא קו ישר?', 'ב־A–A הקו בחזית. ב־D–D הקו במבט העל.', 'מישור שניצב ללוח נראה עליו כקו. שם, ורק שם, כל החתך יושב על קו אחד.'],
+    ['מסמנים תחנות', 'תחנה בכל מקום שבו העקבה חוצה קו של הגוף, בסדר לאורך העקבה.', '7 תחנות בחזית מול 9 תחנות במבט העל. ב־A–A תחנה מסתירה עומקים, ב־D–D היא מסתירה גבהים.', 'תחנה מסתירה תמיד את הכיוון שבו מסתכלים על אותו מבט.'],
+    ['משכיבים את העקבה: ציר u', 'מחוגה לאורך העקבה, כל המרחקים מתחנה 1, אל קו אופקי פנוי.', 'המבט שבו שמים את רגלי המחוגה: החזית ב־A–A, מבט העל ב־D–D.', 'העקבה מקבילה ללוח שבו היא מצוירת, ולכן אורכה שם אמיתי. מחוגה שומרת מרחק ומשנה רק כיוון.'],
+    ['אנך מכל תחנה', 'הכול. זו אותה פעולה בדיוק.', 'כלום, חוץ ממספר האנכים.', 'לכל הקודקודים של תחנה יש אותו מקום לאורך העקבה, כלומר אותו u.'],
+    ['מעבירים את הכיוון השני: v', 'קו אופקי מהקודקוד אל האנך של התחנה שלו.', 'ב־A–A קו כחול ממבט העל, שנושא עומק. ב־D–D קו ירוק מהחזית, שנושא גובה.', 'v הוא הכיוון השני שחי בתוך המישור. מישור ניצב ל־Π₂ מכיל את כיוון העומק. מישור ניצב ל־Π₁ מכיל את כיוון הגובה.'],
+    ['מחברים ומקווקווים', 'סדר לפי פאות, סגירה, קווקוו של חומר בלבד.', 'הצורה עצמה. השיטה לא.', 'u ו־v מאונכים ושניהם באורך אמיתי, ולכן מה שנבנה מהם הוא החתך בגודלו האמיתי. כך גם מזהים תרגיל חדש: המישור הוא קו באחד המבטים, ומבקשים גודל אמיתי.'],
+  ];
+  const draw = (svg, book, st) => {
+    const all = [...book.given, ...book.actions.flatMap(a => a.ops)];
+    const is = re => all.filter(o => o.id && re.test(o.id));
+    const pts = list => list.map(o => dot(o.p, o.cls.includes('station') ? 'st' : 'v', o.cls.includes('station') ? 6.5 : 4.5)).join('');
+    const lines = (list, cls) => list.map(o => line(o.a, o.b, cls)).join('');
+    let s = lines(all.filter(o => o.t === 'line' && o.cls === 'solid'), 'body') + lines(is(/^g-trace$/), 'tr');
+    if (st >= 1) s += pts(all.filter(o => o.t === 'pt' && o.cls.includes('station') && !/^s-/.test(o.id)));
+    if (st >= 2) s += lines(is(/^u-line$/), 'tr') + pts(is(/^s-/));
+    if (st >= 3) s += lines(is(/^uv-/), 'aux');
+    if (st >= 4) s += lines(is(/^uh-/).filter(o => o.role === 'y'), 'y') + lines(is(/^uh-/).filter(o => o.role === 'z'), 'z') + pts(is(/^sv-/));
+    if (st >= 5) s += poly(book.plate.outer, 'fill') + lines(is(/^pl-/), 'sec');
+    const xy = all.flatMap(o => o.t === 'pt' ? [o.p] : o.t === 'line' && !o.cls.includes('aux') ? [o.a, o.b] : []).filter(p => p[0] > -260 && p[1] > -330);
+    const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]), x0 = Math.min(...xs) - 15, y0 = Math.min(...ys) - 15;
+    svg.setAttribute('viewBox', [x0, y0, Math.max(...xs) + 15 - x0, Math.max(...ys) + 15 - y0].map(f).join(' '));
+    svg.innerHTML = s;
+  };
+  const input = $('twoT');
+  const render = () => {
+    const i = +input.value, [title, same, diff, why] = stages[i];
+    draw($('figTwoA'), nb, i); draw($('figTwoD'), ddBook, i);
+    $('twoTitle').textContent = title; $('twoSame').textContent = same; $('twoDiff').textContent = diff; $('twoWhy').textContent = why;
+    $('twoN').textContent = `${i + 1} / 6`;
+    $('twoPrev').disabled = i === 0; $('twoNext').disabled = i === 5;
+  };
+  input.oninput = render;
+  $('twoPrev').onclick = () => { input.value = +input.value - 1; render(); };
+  $('twoNext').onclick = () => { input.value = +input.value + 1; render(); };
   render();
 }

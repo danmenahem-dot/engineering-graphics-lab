@@ -31,6 +31,13 @@
   .ask output { display: block; margin-top: 8px; min-height: 1.75em; }
   .go { display: inline-block; background: #2563eb; border: 1px solid #3b82f6; color: #fff; text-decoration: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; margin: 6px 0 6px 6px; }
   .go.alt { background: #1b2430; border-color: #42566d; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair figure { margin: 0; min-width: 0; } .pair figcaption { text-align: center; font-size: .9rem; color: #acc7e5; }
+  .fig .pair svg { max-height: 46vh; } .fig h3 { margin: 12px 0 0; font-size: 1.05rem; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+  svg .z { stroke: #5fd68c; stroke-width: 1.6; }
+  svg .y { stroke: var(--y); stroke-width: 1.6; }
+  svg .fill { stroke: none; fill: rgba(255,224,128,.28); }
   table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 10px 0; }
   th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; }
   th { color: #acc7e5; font-weight: 600; }
@@ -143,7 +150,23 @@
   <div class="ask" data-ok="1"><b>השלם את הפתרון של D–D: ציר u מוכן והאנכים ירדו. מאיפה מגיע v של כל קודקוד?</b>
     <div class="opts"><button>מהמרחק מ־x₁₂ במבט העל</button><button>בקו אופקי מהקודקוד בחזית, כי v כאן הוא גובה</button><button>מהמרחק האופקי בין התחנות</button></div>
     <output data-why="ב־D–D המישור אנכי, אז הכיוון השני שלו הוא הגובה z. הגובה נראה באמת בחזית, ולכן הקו האופקי יוצא משם."></output></div>
-  <p>לפתרון הקיים של D–D (בהחלפת לוחות): <a href="notebook-dd.html">תרגיל D–D ›</a></p>
+  <a class="go" href="notebook-dd-stations.html">D–D בשיטת התחנות, צעד־צעד</a>
+  <a class="go alt" href="notebook-dd-stations.html?mode=practice">לנסות לבד</a>
+  <a class="go alt" href="notebook-dd.html">D–D בהחלפת לוחות x₁₄</a>
+</section>
+
+<section id="two">
+  <h2>7. A–A ו־D–D זה לצד זה</h2>
+  <p>אותה בנייה, פעמיים, באותו קצב. עבור שלב־שלב, ולפני כל לחיצה תנסה להגיד מה יופיע בצד של D–D. לפתרון המלא של D–D אין לנו מקור מהמרצה: זו הכללה גאומטרית של השיטה שלו.</p>
+  <div class="fig">
+    <div class="pair"><figure><figcaption>A–A · העקבה בחזית</figcaption><svg id="figTwoA" role="img" aria-label="בניית החתך A–A בשיטת התחנות"></svg></figure>
+    <figure><figcaption>D–D · העקבה במבט העל</figcaption><svg id="figTwoD" role="img" aria-label="בניית החתך D–D בשיטת התחנות"></svg></figure></div>
+    <div class="row"><button type="button" id="twoPrev">הקודם</button><button type="button" id="twoNext">הבא</button><input id="twoT" type="range" min="0" max="5" value="0" aria-label="שלב הבנייה"><output id="twoN"></output></div>
+    <h3 id="twoTitle"></h3>
+    <p><b>נשאר זהה:</b> <span id="twoSame"></span></p>
+    <p><b>משתנה:</b> <span id="twoDiff"></span></p>
+    <p class="say"><b>למה:</b> <span id="twoWhy"></span></p>
+  </div>
 </section>
 
 <section>
